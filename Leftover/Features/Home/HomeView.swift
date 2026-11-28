@@ -21,8 +21,14 @@ struct HomeView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize = Theme.Fonts.heroSize
     @ScaledMetric(relativeTo: .largeTitle) private var sproutSize: CGFloat = 170
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// False until the opening entrance has played (once per app launch).
-    @State private var entered = HomeIntro.hasPlayed
+    /// The opening entrance: Sprout alone in the centre, then in its place.
+    @State private var phase: HomeIntro.Phase = HomeIntro.hasPlayed ? .placed : .hidden
+    /// Where Sprout's spot on Home is, and the middle of the screen (both in
+    /// screen points), so it can start in the centre and glide to its spot.
+    @State private var sproutSlotMidY: CGFloat = 0
+    @State private var screenMidY: CGFloat = 0
+
+    private var placed: Bool { phase == .placed }
 
     init(onSeeAllOwed: @escaping () -> Void = {}) {
         self.onSeeAllOwed = onSeeAllOwed
@@ -47,8 +53,13 @@ struct HomeView: View {
                     hero(summary)
                     BudgetProgressBar(fraction: summary.fractionUsed, mood: mood)
                         .frame(maxWidth: 220)
+                        .opacity(placed ? 1 : 0)
+                        .animation(.smooth(duration: 0.6).delay(0.3), value: placed)
                     summaryCard(summary, owed: owed)
                         .padding(.top, Theme.Spacing.s)
+                        .opacity(placed ? 1 : 0)
+                        .offset(y: placed ? 0 : 30)
+                        .animation(.smooth(duration: 0.7).delay(0.35), value: placed)
                 }
                 .frame(maxWidth: .infinity)
                 .animation(Theme.Motion.standard, value: owed.isEmpty)
@@ -56,8 +67,16 @@ struct HomeView: View {
                 .padding(.vertical, Theme.Spacing.m)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollDisabled(!placed)
             .appBackground(.home, glides: true)
+            .background {
+                Color.clear
+                    .ignoresSafeArea()
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { screenMidY = $0 }
+            }
             .toolbar(.hidden, for: .navigationBar)
+            .toolbar(placed ? .visible : .hidden, for: .tabBar)
+            .animation(.smooth(duration: 0.4), value: placed)
         }
         .onAppear {
             rotateCaption(for: mood)
@@ -84,16 +103,22 @@ struct HomeView: View {
                 .frame(maxWidth: 280)
                 .id(caption)
                 .transition(.opacity)
-                .scaleEffect(entered ? 1 : 0.8)
-                .opacity(entered ? 1 : 0)
-                .animation(Theme.Motion.entrance.delay(0.35), value: entered)
+                .scaleEffect(placed ? 1 : 0.8)
+                .opacity(placed ? 1 : 0)
+                .animation(Theme.Motion.entrance.delay(0.45), value: placed)
+            // The slot keeps Sprout's place in the layout; during the
+            // entrance Sprout itself is drawn in the middle of the screen.
             AvatarView(mood: mood, size: sproutSize, animated: true)
                 .id(mood)
                 .transition(.opacity)
-                .scaleEffect(entered ? 1 : 0.9)
-                .offset(y: entered ? 0 : 24)
-                .opacity(entered ? 1 : 0)
-                .animation(Theme.Motion.entrance, value: entered)
+                .scaleEffect(phase.sproutScale)
+                .offset(y: placed ? 0 : screenMidY - sproutSlotMidY)
+                .opacity(phase == .hidden ? 0 : 1)
+                .animation(placed ? Theme.Motion.glideHome : .easeOut(duration: 0.45), value: phase)
+                .background {
+                    Color.clear.onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { sproutSlotMidY = $0 }
+                }
+                .zIndex(1)
         }
         .animation(Theme.Motion.standard, value: mood)
         .animation(Theme.Motion.standard, value: caption)
@@ -108,7 +133,7 @@ struct HomeView: View {
                 .font(Theme.Fonts.secondary)
                 .foregroundStyle(Theme.Colors.textSecondary)
             // Counts up from $0 during the opening entrance.
-            Text(MoneyFormatter.string(cents: entered ? abs(summary.remainingCents) : 0))
+            Text(MoneyFormatter.string(cents: placed ? abs(summary.remainingCents) : 0))
                 .font(Theme.Fonts.hero(size: heroSize))
                 .foregroundStyle(isOver ? Theme.Colors.coral : Theme.Colors.textPrimary)
                 .lineLimit(1)
@@ -124,22 +149,24 @@ struct HomeView: View {
             }
         }
         .animation(Theme.Motion.standard, value: summary.spentCents)
-        .animation(.smooth(duration: 0.6), value: entered)
+        .opacity(placed ? 1 : 0)
+        .animation(.smooth(duration: 0.7).delay(0.2), value: placed)
         .accessibilityElement(children: .combine)
     }
 
-    /// The opening entrance: Sprout floats up, the amount counts up, then the
-    /// speech bubble pops in. Once per launch, and never with Reduce Motion.
+    /// The opening entrance, once per launch: Sprout appears alone in the
+    /// middle of the screen, then glides up to its place while the rest of
+    /// Home fades in, the amount counts up and the speech bubble pops in.
+    /// With Reduce Motion, Home simply appears.
     private func playEntrance() {
-        guard !entered else { return }
+        guard !placed else { return }
         HomeIntro.hasPlayed = true
-        if reduceMotion {
-            entered = true
-        } else {
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(80))
-                entered = true
-            }
+        guard !reduceMotion else { phase = .placed; return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(60)) // let the layout settle
+            phase = .centred
+            try? await Task.sleep(for: .milliseconds(900))
+            phase = .placed
         }
     }
 
@@ -185,8 +212,26 @@ struct HomeView: View {
         .modelContainer(try! SharedModelContainer.inMemory())
 }
 
-/// Remembers that the opening entrance has played this launch.
+/// The opening entrance on Home.
 @MainActor
 enum HomeIntro {
+    /// It plays once per launch.
     static var hasPlayed = false
+
+    enum Phase {
+        /// Nothing yet: the launch colour.
+        case hidden
+        /// Sprout alone in the middle of the screen, a little larger.
+        case centred
+        /// Sprout in its place; the rest of Home has faded in.
+        case placed
+
+        var sproutScale: CGFloat {
+            switch self {
+            case .hidden: 1.1
+            case .centred: 1.25
+            case .placed: 1
+            }
+        }
+    }
 }

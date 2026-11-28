@@ -143,6 +143,8 @@ extension Theme {
         static let splash = Animation.spring(duration: 0.75, bounce: 0.15)
         /// Sprout's entrance when the app opens.
         static let entrance = Animation.spring(duration: 0.6, bounce: 0.25)
+        /// Sprout gliding from the middle of the screen to its place on Home.
+        static let glideHome = Animation.spring(duration: 0.85, bounce: 0.18)
     }
 
     /// The ribbed glass the background is seen through (FlutedGlass.metal).
