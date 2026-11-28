@@ -34,6 +34,13 @@ nonisolated struct BudgetSummary: Equatable, Sendable {
     /// Negative when over budget.
     var remainingCents: Int { budgetCents - spentCents }
 
+    /// What can be spent each remaining day (today included) to finish the
+    /// week on budget, rounded down to whole cents. 0 once over budget.
+    var dailyAllowanceCents: Int {
+        guard remainingCents > 0, daysLeft > 0 else { return 0 }
+        return remainingCents / daysLeft
+    }
+
     /// 0 = nothing spent, 1 = exactly on budget, above 1 = over.
     var fractionUsed: Double {
         guard budgetCents > 0 else { return spentCents > 0 ? .infinity : 0 }

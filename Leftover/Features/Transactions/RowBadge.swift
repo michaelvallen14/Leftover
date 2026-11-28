@@ -11,8 +11,13 @@ struct RowBadge: View {
     }
 
     let content: Content
+    @ScaledMetric private var size: CGFloat
 
-    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 44
+    /// `size` grows with Dynamic Type.
+    init(content: Content, size: CGFloat = 44) {
+        self.content = content
+        _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
+    }
 
     var body: some View {
         ZStack {

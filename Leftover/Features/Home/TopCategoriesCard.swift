@@ -1,14 +1,23 @@
 import SwiftUI
 
-/// The top 3 categories this week with amounts.
+/// The top half of Home's glass card: this week's top 3 categories with
+/// their badges, and the total spent. Home draws the card around it.
 struct TopCategoriesCard: View {
     let totals: [BudgetSummary.CategoryTotal]
+    let spentCents: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            Text("Top this week")
-                .font(Theme.Fonts.sectionHeader)
-                .foregroundStyle(Theme.Colors.textSecondary)
+        VStack(alignment: .leading, spacing: Theme.Spacing.m - 4) {
+            HStack {
+                Text("TOP THIS WEEK")
+                    .tracking(0.8)
+                Spacer()
+                Text("\(MoneyFormatter.string(cents: spentCents)) spent")
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            }
+            .font(Theme.Fonts.sectionHeader)
+            .foregroundStyle(Theme.Colors.textSecondary)
 
             if totals.isEmpty {
                 Text("Nothing spent yet this week.")
@@ -16,25 +25,20 @@ struct TopCategoriesCard: View {
                     .foregroundStyle(Theme.Colors.textSecondary)
             } else {
                 ForEach(totals, id: \.category) { total in
-                    HStack(spacing: Theme.Spacing.m) {
-                        Image(systemName: total.category?.systemImage ?? "questionmark.circle")
-                            .foregroundStyle(Theme.Colors.textSecondary)
-                            .frame(width: 24)
-                            .accessibilityHidden(true)
+                    HStack(spacing: Theme.Spacing.m - 4) {
+                        RowBadge(content: total.category.map(RowBadge.Content.category) ?? .uncategorised, size: 32)
                         Text(total.category?.displayName ?? "Uncategorised")
-                            .font(Theme.Fonts.body)
+                            .font(Theme.Fonts.rowTitle)
                             .foregroundStyle(Theme.Colors.textPrimary)
                         Spacer()
                         Text(MoneyFormatter.string(cents: total.cents))
-                            .font(Theme.Fonts.rowAmount)
+                            .font(Theme.Fonts.rowAmountStrong)
                             .foregroundStyle(Theme.Colors.textPrimary)
+                            .contentTransition(.numericText())
                     }
                     .accessibilityElement(children: .combine)
                 }
             }
         }
-        .padding(Theme.Spacing.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background { CardFill() }
     }
 }

@@ -172,3 +172,32 @@ struct AvatarMoodTests {
         }
     }
 }
+
+struct DailyAllowanceTests {
+    private func summary(spent: Int, budget: Int = 85_000, daysLeft: Int) -> BudgetSummary {
+        BudgetSummary(budgetCents: budget, spentCents: spent, daysLeft: daysLeft, topCategories: [])
+    }
+
+    @Test("What's left split over the days left, today included")
+    func splitsRemaining() {
+        // $513.60 left over 4 days = $128.40 a day
+        #expect(summary(spent: 33_640, daysLeft: 4).dailyAllowanceCents == 12_840)
+    }
+
+    @Test("Rounds down, so following it never goes over")
+    func roundsDown() {
+        // $100.00 over 3 days = $33.33, not $33.34
+        #expect(summary(spent: 75_000, daysLeft: 3).dailyAllowanceCents == 3_333)
+    }
+
+    @Test("Zero when the budget is used up or over")
+    func zeroWhenOver() {
+        #expect(summary(spent: 85_000, daysLeft: 2).dailyAllowanceCents == 0)
+        #expect(summary(spent: 90_000, daysLeft: 2).dailyAllowanceCents == 0)
+    }
+
+    @Test("On the last day, the whole remainder is today's")
+    func lastDay() {
+        #expect(summary(spent: 80_000, daysLeft: 1).dailyAllowanceCents == 5_000)
+    }
+}
