@@ -28,6 +28,12 @@ struct SettingsView: View {
                 Section {
                     amountRow("Weekly budget", text: $budgetText, field: .budget)
                     NavigationLink {
+                        BudgetHelperView()
+                    } label: {
+                        Text("Help me choose")
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                    }
+                    NavigationLink {
                         RecurringListView()
                     } label: {
                         HStack {
@@ -109,6 +115,7 @@ struct SettingsView: View {
             .onChange(of: budgetText) { save(budgetText, into: $budgetCents) }
             .onChange(of: thresholdText) { save(thresholdText, into: $splitThresholdCents) }
             .onChange(of: focusedField) { if focusedField == nil { refreshFields() } }
+            .onChange(of: budgetCents) { if focusedField == nil { refreshFields() } }
         }
     }
 
