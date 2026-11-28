@@ -145,6 +145,21 @@ struct GroupPaymentTests {
         #expect(sam.totalCents == 5_500)
     }
 
+    @Test("A mistyped saved name can be forgotten, but not while it's in a split")
+    func forgetName() throws {
+        let editor = SplitEditor(context: context)
+        let transaction = try dinner()
+        try editor.saveSplit(for: transaction, shares: [.init(name: "Smm", amountCents: 2_000)])
+        let typo = try #require(try context.fetch(FetchDescriptor<Person>()).first)
+
+        #expect(throws: SplitEditor.ForgetError.stillInASplit) { try editor.forget(typo) }
+
+        try editor.saveSplit(for: transaction, shares: [.init(name: "Sam", amountCents: 2_000)])
+        try editor.forget(typo)
+        #expect(try context.fetch(FetchDescriptor<Person>()).map(\.name) == ["Sam"])
+        #expect(try owed().first?.totalCents == 2_000)
+    }
+
     @Test("Marking someone paid back clears only them")
     func markPaid() throws {
         try SplitEditor(context: context).saveSplit(for: try dinner(), shares: [

@@ -62,7 +62,16 @@ struct SplitView: View {
 
                 Section {
                     ForEach(rows) { row in
-                        HStack {
+                        HStack(spacing: Theme.Spacing.m) {
+                            Button {
+                                remove(row.id)
+                            } label: {
+                                Image(systemName: "minus.circle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(Theme.Colors.textSecondary)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("Remove \(row.name)")
                             Text(row.name)
                                 .foregroundStyle(Theme.Colors.textPrimary)
                             Spacer()
@@ -76,10 +85,7 @@ struct SplitView: View {
                         }
                     }
                     .onDelete { offsets in
-                        withAnimation(Theme.Motion.standard) {
-                            rows.remove(atOffsets: offsets)
-                            rebalanceIfEven()
-                        }
+                        offsets.map { rows[$0].id }.forEach(remove)
                     }
 
                     TextField(knownPeople.isEmpty ? "Add a name" : "Add a name (saved for next time)", text: $newName)
@@ -96,9 +102,23 @@ struct SplitView: View {
                                         ChipLabel(title: person.name)
                                     }
                                     .buttonStyle(.borderless)
+                                    .contextMenu {
+                                        if person.shares.isEmpty {
+                                            Button("Forget “\(person.name)”", systemImage: "trash", role: .destructive) {
+                                                withAnimation(Theme.Motion.standard) {
+                                                    try? SplitEditor(context: context).forget(person)
+                                                }
+                                            }
+                                        } else {
+                                            Text("Used in a split, so it's kept")
+                                        }
+                                    }
                                 }
                             }
                         }
+                        Text("Touch and hold a saved name to forget it.")
+                            .font(Theme.Fonts.secondary)
+                            .foregroundStyle(Theme.Colors.textSecondary)
                     }
                 } header: {
                     Text("Who owes you")
@@ -189,6 +209,14 @@ struct SplitView: View {
             rebalanceIfEven()
         }
         newName = ""
+    }
+
+    /// Takes a name out of this split (e.g. a typo). Nothing is saved until ✓.
+    private func remove(_ id: UUID) {
+        withAnimation(Theme.Motion.standard) {
+            rows.removeAll { $0.id == id }
+            rebalanceIfEven()
+        }
     }
 
     private func rebalanceIfEven() {

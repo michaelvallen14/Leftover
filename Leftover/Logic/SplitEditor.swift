@@ -72,6 +72,18 @@ struct SplitEditor {
         try context.save()
     }
 
+    enum ForgetError: Error, Equatable {
+        case stillInASplit
+    }
+
+    /// Removes a saved name (e.g. a typo) so it stops being suggested.
+    /// Refused while they're part of any split, so no owed money is lost.
+    func forget(_ person: Person) throws {
+        guard person.shares.isEmpty else { throw ForgetError.stillInASplit }
+        context.delete(person)
+        try context.save()
+    }
+
     /// Finds someone by name (ignoring case and spacing) or adds them.
     private func person(named name: String) throws -> Person {
         let key = Person.key(for: name)
