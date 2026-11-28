@@ -11,7 +11,8 @@ struct ScanScreenshotsIntent: AppIntent {
         "Reads screenshots on your iPhone and adds Revolut or CommBank transfers to Leftover for review. Other screenshots are ignored."
     )
 
-    @Parameter(title: "Screenshots", supportedContentTypes: [.image])
+    /// Connects automatically to the previous action ("Get Latest Screenshots").
+    @Parameter(title: "Screenshots", supportedContentTypes: [.image], inputConnectionBehavior: .connectToPreviousIntentResult)
     var screenshots: [IntentFile]
 
     static var parameterSummary: some ParameterSummary {
