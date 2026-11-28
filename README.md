@@ -37,7 +37,7 @@ I use it every day. It's also a small end-to-end data pipeline: raw, messy input
 | **Who owes me** | Mark any payment as "paid for a group", split it evenly or by amount, and only your share counts. Each person's total shows what it's for, with undo |
 | **"Split it?" reminder** | Optional notification after a big tap at food, entertainment or a new place, with a Split button. Off by default |
 | **Recurring payments** | Rent, wifi and subscriptions log themselves when due, catching up missed ones, never twice |
-| **Sprout** | An original avatar, a glowing aurora orb with a bold line-drawn face (its "L" nose is the L in Leftover). It goes happy → unsure → sad → angry, changing colour as the weekly budget runs out, with rotating captions |
+| **Lefty** | An original avatar named after Leftover: a glowing aurora orb with a bold line-drawn face (its "L" nose is the L in Leftover). It goes happy → unsure → sad → angry, changing colour as the weekly budget runs out, with rotating captions |
 | **Wallpapers** | Four built-in wallpapers or your own photo, behind Liquid Glass cards. Photos are blurred on device, and the app dims each wallpaper just enough to keep all text at WCAG AA |
 | **First-launch setup** | New users get a short welcome: a weekly budget suggested from their take-home pay and bills (Saver, Balanced or Relaxed, each with its monthly saving), the Shortcuts automations, reminders and wallpaper. Existing users skip it, and it can be replayed from Settings |
 | **Widgets** | Home Screen (small, medium) and Lock Screen widgets, with tinted and clear styles supported. Tap to add a transaction |

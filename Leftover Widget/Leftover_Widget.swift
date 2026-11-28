@@ -90,7 +90,7 @@ struct BudgetWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
-    /// Sprout and a caption across the top, the figures along the bottom,
+    /// Lefty and a caption across the top, the figures along the bottom,
     /// and the budget bar across the full width.
     private var medium: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
@@ -128,7 +128,7 @@ struct BudgetWidgetView: View {
         }
     }
 
-    /// One of Sprout's captions for this mood, changing once a day.
+    /// One of Lefty's captions for this mood, changing once a day.
     private var caption: String {
         let captions = display.mood.captions
         let day = Calendar.current.ordinality(of: .day, in: .year, for: entry.date) ?? 0
@@ -202,7 +202,7 @@ struct BudgetWidget: Widget {
                 .containerBackground(for: .widget) { AppBackground(inWidget: true, wallpaperOverride: .mint) }
         }
         .configurationDisplayName("Left this week")
-        .description("What's left of your weekly budget, and how Sprout feels about it. Tap to add a transaction.")
+        .description("What's left of your weekly budget, and how Lefty feels about it. Tap to add a transaction.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

@@ -15,7 +15,7 @@ struct WidgetSnapshotTests {
                        spentCents: 33_640, budgetCents: 85_000)
     }
 
-    @Test("Shows what's left, days left and Sprout's mood")
+    @Test("Shows what's left, days left and Lefty's mood")
     func sameWeek() {
         let display = snapshot.display(at: date(11, 26), calendar: calendar)
         #expect(display.remainingCents == 51_360)

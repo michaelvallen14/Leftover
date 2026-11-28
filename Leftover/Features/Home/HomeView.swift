@@ -1,8 +1,8 @@
 import SwiftUI
 import SwiftData
 
-/// Home, with Sprout centre stage. Top to bottom: Sprout's caption in a
-/// speech bubble, Sprout, the hero "left this week" number, the daily
+/// Home, with Lefty centre stage. Top to bottom: Lefty's caption in a
+/// speech bubble, Lefty, the hero "left this week" number, the daily
 /// allowance and days left, one thin progress bar, then one glass card with
 /// the top 3 categories and "Owed to you" when someone owes you.
 struct HomeView: View {
@@ -19,13 +19,13 @@ struct HomeView: View {
     @State private var now = Date.now
     @State private var caption = ""
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize = Theme.Fonts.heroSize
-    @ScaledMetric(relativeTo: .largeTitle) private var sproutSize: CGFloat = 170
+    @ScaledMetric(relativeTo: .largeTitle) private var leftySize: CGFloat = 170
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The opening entrance: Sprout alone in the centre, then in its place.
+    /// The opening entrance: Lefty alone in the centre, then in its place.
     @State private var phase: HomeIntro.Phase = HomeIntro.hasPlayed ? .placed : .hidden
-    /// Where Sprout's spot on Home is, and the middle of the screen (both in
+    /// Where Lefty's spot on Home is, and the middle of the screen (both in
     /// screen points), so it can start in the centre and glide to its spot.
-    @State private var sproutSlotMidY: CGFloat = 0
+    @State private var leftySlotMidY: CGFloat = 0
     @State private var screenMidY: CGFloat = 0
 
     private var placed: Bool { phase == .placed }
@@ -49,7 +49,7 @@ struct HomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Theme.Spacing.l) {
-                    sprout(mood)
+                    lefty(mood)
                     hero(summary)
                     BudgetProgressBar(fraction: summary.fractionUsed, mood: mood)
                         .frame(maxWidth: 220)
@@ -89,8 +89,8 @@ struct HomeView: View {
         }
     }
 
-    /// Sprout's caption in a glass speech bubble, with Sprout under it.
-    private func sprout(_ mood: AvatarMood) -> some View {
+    /// Lefty's caption in a glass speech bubble, with Lefty under it.
+    private func lefty(_ mood: AvatarMood) -> some View {
         VStack(spacing: 0) {
             Text(caption)
                 .font(Theme.Fonts.secondary)
@@ -106,17 +106,17 @@ struct HomeView: View {
                 .scaleEffect(placed ? 1 : 0.8)
                 .opacity(placed ? 1 : 0)
                 .animation(Theme.Motion.entrance.delay(0.45), value: placed)
-            // The slot keeps Sprout's place in the layout; during the
-            // entrance Sprout itself is drawn in the middle of the screen.
-            AvatarView(mood: mood, size: sproutSize, animated: true)
+            // The slot keeps Lefty's place in the layout; during the
+            // entrance Lefty itself is drawn in the middle of the screen.
+            AvatarView(mood: mood, size: leftySize, animated: true)
                 .id(mood)
                 .transition(.opacity)
-                .scaleEffect(phase.sproutScale)
-                .offset(y: placed ? 0 : screenMidY - sproutSlotMidY)
+                .scaleEffect(phase.leftyScale)
+                .offset(y: placed ? 0 : screenMidY - leftySlotMidY)
                 .opacity(phase == .hidden ? 0 : 1)
                 .animation(placed ? Theme.Motion.glideHome : .easeOut(duration: 0.45), value: phase)
                 .background {
-                    Color.clear.onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { sproutSlotMidY = $0 }
+                    Color.clear.onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { leftySlotMidY = $0 }
                 }
                 .zIndex(1)
         }
@@ -154,7 +154,7 @@ struct HomeView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The opening entrance, once per launch: Sprout appears alone in the
+    /// The opening entrance, once per launch: Lefty appears alone in the
     /// middle of the screen, then glides up to its place while the rest of
     /// Home fades in, the amount counts up and the speech bubble pops in.
     /// With Reduce Motion, Home simply appears.
@@ -221,12 +221,12 @@ enum HomeIntro {
     enum Phase {
         /// Nothing yet: the launch colour.
         case hidden
-        /// Sprout alone in the middle of the screen, a little larger.
+        /// Lefty alone in the middle of the screen, a little larger.
         case centred
-        /// Sprout in its place; the rest of Home has faded in.
+        /// Lefty in its place; the rest of Home has faded in.
         case placed
 
-        var sproutScale: CGFloat {
+        var leftyScale: CGFloat {
             switch self {
             case .hidden: 1.1
             case .centred: 1.25

@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-/// Sprout: a soft, glowing orb of aurora light with a face drawn in bold
+/// Lefty: a soft, glowing orb of aurora light with a face drawn in bold
 /// white lines (short rounded brows, pill eyes and an "L" nose, no mouth).
 /// Its eyes, eyebrows and colours follow the mood. Shared with the widget target.
 ///
@@ -32,7 +32,7 @@ struct AvatarView: View {
         }
         .frame(width: size, height: size)
         .accessibilityElement()
-        .accessibilityLabel("Sprout, feeling \(feeling)")
+        .accessibilityLabel("Lefty, feeling \(feeling)")
     }
 
     private var feeling: String {
@@ -186,7 +186,7 @@ struct AvatarView: View {
     .appBackground()
 }
 
-/// When Sprout blinks: every 4.7 seconds, plus a quick double blink every
+/// When Lefty blinks: every 4.7 seconds, plus a quick double blink every
 /// 13.1 seconds, so it never looks mechanical. Each blink takes 0.16 s.
 nonisolated enum Blink {
     static let duration = 0.16

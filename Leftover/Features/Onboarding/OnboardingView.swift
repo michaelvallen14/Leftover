@@ -75,7 +75,7 @@ struct OnboardingView: View {
         VStack(spacing: Theme.Spacing.m) {
             Spacer()
             AvatarView(mood: .chill, size: 190, animated: true)
-            Text("Hi, I'm Sprout")
+            Text("Hi, I'm Lefty")
                 .font(.largeTitle.weight(.bold))
                 .foregroundStyle(Theme.Colors.textPrimary)
             Text("Leftover shows what's left to spend this week, and logs your spending for you. No bank login, and nothing leaves your phone.")
