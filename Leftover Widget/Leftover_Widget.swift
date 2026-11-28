@@ -90,19 +90,49 @@ struct BudgetWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
+    /// Sprout and a caption across the top, the figures along the bottom,
+    /// and the budget bar across the full width.
     private var medium: some View {
-        HStack(alignment: .bottom, spacing: Theme.Spacing.l) {
-            small
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Spacer(minLength: 0)
-                ProgressCapsule(fraction: display.fractionUsed, mood: display.mood)
-                Text("\(MoneyFormatter.string(cents: display.spentCents)) of \(MoneyFormatter.wholeDollars(cents: display.budgetCents)) spent")
-                    .font(.caption2.monospacedDigit())
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            HStack(spacing: Theme.Spacing.s) {
+                AvatarView(mood: display.mood, size: 34)
+                Text(caption)
+                    .font(.caption)
                     .foregroundStyle(Theme.Colors.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .lineLimit(2)
             }
+            Spacer(minLength: 0)
+            HStack(alignment: .lastTextBaseline) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(display.headline)
+                        .font(.caption)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                    Text(display.amountText)
+                        .font(Theme.Fonts.hero(size: 32))
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .widgetAccentable()
+                }
+                Spacer(minLength: Theme.Spacing.s)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("\(MoneyFormatter.string(cents: display.spentCents)) spent")
+                    Text("of \(MoneyFormatter.wholeDollars(cents: display.budgetCents)) · \(display.daysLeftText)")
+                }
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            }
+            ProgressCapsule(fraction: display.fractionUsed, mood: display.mood)
         }
+    }
+
+    /// One of Sprout's captions for this mood, changing once a day.
+    private var caption: String {
+        let captions = display.mood.captions
+        let day = Calendar.current.ordinality(of: .day, in: .year, for: entry.date) ?? 0
+        return captions[day % captions.count]
     }
 
     private var rectangular: some View {
