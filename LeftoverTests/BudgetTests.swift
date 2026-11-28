@@ -201,3 +201,41 @@ struct DailyAllowanceTests {
         #expect(summary(spent: 80_000, daysLeft: 1).dailyAllowanceCents == 5_000)
     }
 }
+
+struct BudgetPlannerTests {
+    @Test("Three options, from saving most to spending most")
+    func threeOptions() {
+        // $8,500 a month in, $2,020 rent & bills: $6,480 free.
+        let options = BudgetPlanner.options(monthlyIncomeCents: 850_000, monthlyBillsCents: 202_000)
+        #expect(options.map(\.style) == [.saver, .balanced, .relaxed])
+        #expect(options.map(\.weeklyBudgetCents) == [74_000, 97_000, 119_000])
+        #expect(zip(options, options.dropFirst()).allSatisfy { $0.monthlySavingsCents > $1.monthlySavingsCents })
+    }
+
+    @Test("Savings are what's free minus the budget over a month")
+    func savingsMaths() {
+        let balanced = BudgetPlanner.options(monthlyIncomeCents: 850_000, monthlyBillsCents: 202_000)[1]
+        // $970 a week is $4,203.33 a month; $6,480 - $4,203.33 = $2,276.67
+        #expect(balanced.monthlySavingsCents == 227_667)
+    }
+
+    @Test("Weekly budgets are whole $10s, rounded down")
+    func roundedDown() {
+        for option in BudgetPlanner.options(monthlyIncomeCents: 512_345, monthlyBillsCents: 99_999) {
+            #expect(option.weeklyBudgetCents % 1_000 == 0)
+            #expect(option.monthlySavingsCents >= 0)
+        }
+    }
+
+    @Test("No options when bills cost as much as income, or income is missing")
+    func nothingFree() {
+        #expect(BudgetPlanner.options(monthlyIncomeCents: 300_000, monthlyBillsCents: 300_000).isEmpty)
+        #expect(BudgetPlanner.options(monthlyIncomeCents: 0, monthlyBillsCents: 0).isEmpty)
+    }
+
+    @Test("Bills are optional: none means everything after budget is saved")
+    func noBills() {
+        let options = BudgetPlanner.options(monthlyIncomeCents: 500_000, monthlyBillsCents: 0)
+        #expect(options.count == 3)
+    }
+}
