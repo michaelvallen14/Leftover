@@ -87,6 +87,20 @@ struct WallpaperPhotoTests {
         #expect(WallpaperPhotoStore.blurRadius(amount: 5, width: 1000) == WallpaperPhotoStore.blurRadius(amount: 1, width: 1000))
     }
 
+    @Test("Dim scales the readable level and never goes past it")
+    func dimFraction() {
+        #expect(WallpaperSettings.dim(readable: 0.6, fraction: 1) == 0.6)
+        #expect(WallpaperSettings.dim(readable: 0.6, fraction: 0.5) == 0.3)
+        #expect(WallpaperSettings.dim(readable: 0.6, fraction: 0) == 0)
+        #expect(WallpaperSettings.dim(readable: 0.6, fraction: 3) == 0.6)
+        #expect(WallpaperSettings.dim(readable: 0.6, fraction: -1) == 0)
+    }
+
+    @Test("Lowest blur is nearly sharp")
+    func lowestBlurIsLight() {
+        #expect(WallpaperPhotoStore.blurRadius(amount: 0, width: 1000) <= 3)
+    }
+
     private static func solidImage(red: UInt8, green: UInt8, blue: UInt8) -> CGImage? {
         let size = 32
         let context = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: size * 4,

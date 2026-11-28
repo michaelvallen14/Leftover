@@ -11,6 +11,8 @@ struct WallpaperSettingsView: View {
 
     @State private var pickedItem: PhotosPickerItem?
     @State private var blur = WallpaperSettings.photoBlur
+    @AppStorage(WallpaperSettings.Key.photoDim, store: AppGroup.defaults)
+    private var dim = WallpaperSettings.defaultDim
     @State private var isWorking = false
     @State private var failed = false
 
@@ -34,7 +36,7 @@ struct WallpaperSettingsView: View {
 
                 Text(failed
                      ? "That photo couldn't be opened. Try another one."
-                     : "Your photo stays on this iPhone. Leftover blurs and dims it so every number stays easy to read.")
+                     : "Your photo stays on this iPhone. At full Dim, every number stays easy to read on it.")
                     .font(Theme.Fonts.secondary)
                     .foregroundStyle(failed ? Theme.Colors.coral : Theme.Colors.textSecondary)
             }
@@ -163,6 +165,33 @@ struct WallpaperSettingsView: View {
                 .accessibilityLabel("Photo blur")
             }
             .padding(Theme.Spacing.m)
+
+            Divider().padding(.horizontal, Theme.Spacing.m)
+
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                HStack {
+                    Text("Dim")
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                    Spacer()
+                    Text(dim >= 0.99 ? "Always readable" : "Some text may be harder to read")
+                        .font(Theme.Fonts.rowDetail)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                        .contentTransition(.opacity)
+                }
+                Slider(value: $dim, in: 0...1) {
+                    Text("Dim")
+                } minimumValueLabel: {
+                    Image(systemName: "sun.max").accessibilityLabel("Less dim")
+                } maximumValueLabel: {
+                    Image(systemName: "sun.min").accessibilityLabel("More dim, easiest to read")
+                }
+                .tint(Theme.Colors.mint)
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .accessibilityLabel("Dim")
+                .onChange(of: dim) { WidgetCenter.shared.reloadAllTimelines() }
+            }
+            .padding(Theme.Spacing.m)
+            .animation(Theme.Motion.standard, value: dim >= 0.99)
         }
         .background(CardFill(cornerRadius: Theme.Radius.card))
     }

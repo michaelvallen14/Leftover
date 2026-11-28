@@ -61,10 +61,11 @@ nonisolated enum WallpaperPhotoStore {
     private static let context = CIContext()
 
     /// Blur radius scales with the image, so it looks the same at any size.
-    /// 0 still softens a little: a sharp photo behind text is hard to read.
+    /// 0 is nearly sharp (a hint of softness keeps edges from shimmering
+    /// behind glass); 1 is a soft colour wash.
     static func blurRadius(amount: Double, width: Int) -> Double {
         let clamped = min(max(amount, 0), 1)
-        return Double(width) * (0.01 + 0.05 * clamped)
+        return Double(width) * (0.002 + 0.033 * clamped)
     }
 
     private static func blurred(_ image: CGImage, amount: Double) -> CGImage? {

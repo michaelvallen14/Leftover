@@ -57,9 +57,19 @@ nonisolated enum WallpaperSettings {
         static let photoWashDark = "wallpaperPhotoWashDark"
         /// Bumped each time the photo changes, so views reload it.
         static let photoVersion = "wallpaperPhotoVersion"
+        /// How much of the readable dim to use, 0 to 1 (1 = every text
+        /// colour passes AA everywhere).
+        static let photoDim = "wallpaperPhotoDim"
     }
 
-    static let defaultBlur = 0.6
+    static let defaultBlur = 0.35
+    static let defaultDim = 1.0
+
+    /// The dim actually drawn: the readable level scaled by the user's
+    /// choice, never below 0 or above the readable level.
+    static func dim(readable: Double, fraction: Double) -> Double {
+        readable * min(max(fraction, 0), 1)
+    }
 
     static var current: Wallpaper {
         AppGroup.defaults.string(forKey: Key.wallpaper).flatMap(Wallpaper.init(rawValue:)) ?? .default
@@ -92,6 +102,7 @@ struct WallpaperFill: View {
     @AppStorage(WallpaperSettings.Key.photoVersion, store: AppGroup.defaults) private var photoVersion = 0
     @AppStorage(WallpaperSettings.Key.photoWashLight, store: AppGroup.defaults) private var photoWashLight = 0.5
     @AppStorage(WallpaperSettings.Key.photoWashDark, store: AppGroup.defaults) private var photoWashDark = 0.5
+    @AppStorage(WallpaperSettings.Key.photoDim, store: AppGroup.defaults) private var photoDim = WallpaperSettings.defaultDim
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -126,7 +137,7 @@ struct WallpaperFill: View {
 
     private var washAlpha: Double {
         let base = wallpaper == .photo
-            ? (scheme == .light ? photoWashLight : photoWashDark)
+            ? WallpaperSettings.dim(readable: scheme == .light ? photoWashLight : photoWashDark, fraction: photoDim)
             : wallpaper.presetWash(for: scheme)
         // Increase Contrast: a stronger wash, close to a plain background.
         return contrast == .increased ? max(base, 0.85) : base
