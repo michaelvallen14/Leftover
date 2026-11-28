@@ -37,7 +37,7 @@ enum Theme {
         // Accents (use sparingly)
         static let mint = Color(light: 0x1D6E4B, dark: 0x8FD3B0)
         /// Background of the one-tap "accept category" chip. Mint text on it passes AA.
-        static let chipFill = Color(light: 0x1D6E4B, lightAlpha: 0.10, dark: 0x8FD3B0, darkAlpha: 0.14)
+        static let chipFill = Color(light: 0x1D6E4B, lightAlpha: 0.10, dark: 0x8FD3B0, darkAlpha: 0.08)
         static let sand = Color(light: 0x6E5A3C, dark: 0xC9B79C)
         static let coral = Color(light: 0xA8402F, dark: 0xF2A08F)
 
