@@ -3,7 +3,7 @@ import SwiftUI
 /// The solid circle at the start of a row: a category icon, or a person's
 /// initials for transfers and people who owe you.
 struct RowBadge: View {
-    enum Content {
+    enum Content: Equatable {
         case category(SpendingCategory)
         case person(String)
         /// Not categorised yet (in "To review").
@@ -66,10 +66,19 @@ extension Theme {
 }
 
 extension Transaction {
-    /// Transfers to people show initials; everything else its category.
     var badge: RowBadge.Content {
+        RowBadge.Content.for(merchant: merchant, source: source, category: needsReview ? nil : category)
+    }
+}
+
+extension RowBadge.Content {
+    /// A known category shows its icon, even on a bank transfer
+    /// ("QINGYUN MAHJONG", Entertainment, gets the ticket). A transfer with
+    /// no category, or "Other", is most likely a person, so it shows their
+    /// initials. Anything else not yet categorised shows "?".
+    static func `for`(merchant: String, source: TransactionSource, category: SpendingCategory?) -> RowBadge.Content {
+        if let category, category != .other { return .category(category) }
         if source == .screenshot { return .person(merchant) }
-        if needsReview { return .uncategorised }
         return category.map(RowBadge.Content.category) ?? .uncategorised
     }
 }

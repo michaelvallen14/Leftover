@@ -143,3 +143,23 @@ struct BlinkTests {
         }
     }
 }
+
+@MainActor struct RowBadgeTests {
+    @Test("A categorised transfer shows its category, not initials")
+    func categorisedTransfer() {
+        #expect(RowBadge.Content.for(merchant: "QINGYUN MAHJONG PTY LTD", source: .screenshot, category: .entertainment) == .category(.entertainment))
+    }
+
+    @Test("A transfer marked Other, or not categorised, is a person: initials")
+    func personTransfer() {
+        #expect(RowBadge.Content.for(merchant: "Rosa Okafor", source: .screenshot, category: .other) == .person("Rosa Okafor"))
+        #expect(RowBadge.Content.for(merchant: "D MORALES", source: .screenshot, category: nil) == .person("D MORALES"))
+    }
+
+    @Test("Apple Pay taps show their category, or ? while waiting for review")
+    func applePay() {
+        #expect(RowBadge.Content.for(merchant: "Coles", source: .applePay, category: .groceries) == .category(.groceries))
+        #expect(RowBadge.Content.for(merchant: "Coles", source: .applePay, category: .other) == .category(.other))
+        #expect(RowBadge.Content.for(merchant: "Coles", source: .applePay, category: nil) == .uncategorised)
+    }
+}
