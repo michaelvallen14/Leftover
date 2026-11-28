@@ -100,6 +100,12 @@ struct SettingsView: View {
                                 .foregroundStyle(Theme.Colors.textSecondary)
                         }
                     }
+                    NavigationLink {
+                        AppIconSettingsView()
+                    } label: {
+                        Text("App icon")
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                    }
                 } header: {
                     sectionHeader("Appearance")
                 }

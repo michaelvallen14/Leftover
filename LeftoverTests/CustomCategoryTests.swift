@@ -143,3 +143,18 @@ struct OnboardingGateTests {
         #expect(OnboardingGate.dailyCents(weeklyCents: 0) == 0)
     }
 }
+
+struct AppIconChoiceTests {
+    @Test("Happy is the main icon; the others match their icon set names")
+    func names() {
+        #expect(AppIconChoice.happy.alternateIconName == nil)
+        #expect(AppIconChoice.allCases.compactMap(\.alternateIconName) == ["AppIcon-Unsure", "AppIcon-Sad", "AppIcon-Angry"])
+    }
+
+    @Test("The current icon is found from its name; unknown names fall back to Happy")
+    func lookup() {
+        #expect(AppIconChoice(alternateIconName: "AppIcon-Sad") == .sad)
+        #expect(AppIconChoice(alternateIconName: nil) == .happy)
+        #expect(AppIconChoice(alternateIconName: "Something") == .happy)
+    }
+}
