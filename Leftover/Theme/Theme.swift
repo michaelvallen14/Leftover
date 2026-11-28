@@ -40,6 +40,40 @@ enum Theme {
         static let chipFill = Color(light: 0x1D6E4B, lightAlpha: 0.10, dark: 0x8FD3B0, darkAlpha: 0.14)
         static let sand = Color(light: 0x6E5A3C, dark: 0xC9B79C)
         static let coral = Color(light: 0xA8402F, dark: 0xF2A08F)
+
+        // Budget progress bar
+        static let progressTrack = Color(
+            light: 0x0F2A2E, lightAlpha: 0.10,
+            dark: 0xFFFFFF, darkAlpha: 0.14,
+            highContrastAlpha: 0.35
+        )
+
+        // Avatar: flat, same palette in both modes (it has its own outline)
+        static let avatarChill = Color(light: 0x8FD3B0, dark: 0x8FD3B0)
+        static let avatarAlert = Color(light: 0xD9CBB3, dark: 0xD9CBB3)
+        static let avatarStressed = Color(light: 0xC9B79C, dark: 0xC9B79C)
+        static let avatarMeltdown = Color(light: 0xF2A08F, dark: 0xF2A08F)
+        static let avatarFace = Color(light: 0x0F2A2E, dark: 0x0F2A2E)
+        static let avatarLeaf = Color(light: 0x2F8F62, dark: 0x5FBF8F)
+        static let avatarOutline = Color(light: 0x0F2A2E, lightAlpha: 0.25, dark: 0x0F2A2E, darkAlpha: 0.35)
+    }
+
+    /// Mood-driven colours. Spending amounts stay white; only meltdown uses coral.
+    static func progressColor(for mood: AvatarMood) -> Color {
+        switch mood {
+        case .chill, .alert: Colors.mint
+        case .stressed: Colors.sand
+        case .meltdown: Colors.coral
+        }
+    }
+
+    static func avatarBody(for mood: AvatarMood) -> Color {
+        switch mood {
+        case .chill: Colors.avatarChill
+        case .alert: Colors.avatarAlert
+        case .stressed: Colors.avatarStressed
+        case .meltdown: Colors.avatarMeltdown
+        }
     }
 
     // MARK: - Spacing and shape
@@ -57,6 +91,11 @@ enum Theme {
         static let row: CGFloat = 16
     }
 
+    enum Size {
+        static let avatar: CGFloat = 44
+        static let progressBarHeight: CGFloat = 6
+    }
+
     static let hairlineWidth: CGFloat = 1
 
     // MARK: - Fonts
@@ -64,6 +103,11 @@ enum Theme {
     /// SF Pro Rounded for money figures, regular SF Pro for everything else.
     /// All figures use monospaced digits so amounts don't jiggle.
     enum Fonts {
+        /// Base size of the hero figure; scaled with Dynamic Type via @ScaledMetric.
+        static let heroSize: CGFloat = 64
+        static func hero(size: CGFloat) -> Font {
+            .system(size: size, weight: .light, design: .rounded).monospacedDigit()
+        }
         static let hero = Font.system(.largeTitle, design: .rounded, weight: .light).monospacedDigit()
         static let amountEntry = Font.system(size: 56, weight: .light, design: .rounded).monospacedDigit()
         static let rowAmount = Font.system(.body, design: .rounded).monospacedDigit()

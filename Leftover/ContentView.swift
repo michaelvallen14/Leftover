@@ -15,7 +15,7 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             Tab("Home", systemImage: "house", value: AppTab.home) {
-                PlaceholderScreen(title: "Home", message: "Your week will show up here.")
+                HomeView()
             }
             Tab("Transactions", systemImage: "list.bullet", value: AppTab.transactions) {
                 TransactionListView()
@@ -24,7 +24,7 @@ struct ContentView: View {
                 PlaceholderScreen(title: "Owed", message: "Nobody owes you anything.")
             }
             Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
-                PlaceholderScreen(title: "Settings", message: "Nothing to set yet.")
+                SettingsView()
             }
         }
         .tint(Theme.Colors.mint)

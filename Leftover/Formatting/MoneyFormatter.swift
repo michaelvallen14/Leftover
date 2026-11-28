@@ -14,6 +14,11 @@ nonisolated enum MoneyFormatter {
         dollars(cents).formatted(.number.precision(.fractionLength(2)).grouping(.never))
     }
 
+    /// "850" for whole dollars, "850.50" otherwise.
+    static func compactEditableString(cents: Int) -> String {
+        cents % 100 == 0 ? String(cents / 100) : editableString(cents: cents)
+    }
+
     private static func dollars(_ cents: Int) -> Decimal {
         Decimal(cents) / 100
     }
