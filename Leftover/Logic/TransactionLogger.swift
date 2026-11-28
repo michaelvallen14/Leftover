@@ -37,45 +37,60 @@ struct TransactionLogger {
             return .duplicate
         }
 
-        context.insert(Transaction(
+        let transaction = Transaction(
             merchant: merchant,
             amountCents: cents,
             date: timestamp,
             source: .applePay,
             needsReview: true,
             createdAt: timestamp
-        ))
+        )
+        // Rules only. Merchants with no rule get an AI suggestion when the app opens.
+        transaction.category = try CategoryReview(context: context).currentRules().match(merchant)
+        context.insert(transaction)
         try context.save()
         return .saved
     }
 
     /// Adds a manual entry (cash, transfers, anything Apple Pay missed).
-    func addManual(merchant: String, amountCents: Int, date: Date) throws {
+    /// Choosing the category yourself counts as confirming it.
+    func addManual(merchant: String, amountCents: Int, date: Date, category: SpendingCategory? = nil) throws {
         guard amountCents > 0 else { throw LogError.invalidAmount }
-        context.insert(Transaction(
+        let transaction = Transaction(
             merchant: Self.cleanMerchant(merchant),
             amountCents: amountCents,
             date: date,
             source: .manual,
             needsReview: false,
             createdAt: now()
-        ))
+        )
+        transaction.category = category
+        context.insert(transaction)
         try context.save()
     }
 
-    /// Saves edits. Editing a transaction counts as reviewing it.
-    func update(_ transaction: Transaction, merchant: String, amountCents: Int, date: Date) throws {
+    /// Saves edits. Editing a transaction counts as reviewing it, and the
+    /// chosen category counts as confirmed.
+    func update(
+        _ transaction: Transaction,
+        merchant: String,
+        amountCents: Int,
+        date: Date,
+        category: SpendingCategory?
+    ) throws {
         guard amountCents > 0 else { throw LogError.invalidAmount }
         transaction.merchant = Self.cleanMerchant(merchant)
         transaction.amountCents = amountCents
         transaction.date = date
-        transaction.needsReview = false
-        try context.save()
-    }
 
-    func markReviewed(_ transaction: Transaction) throws {
-        transaction.needsReview = false
-        try context.save()
+        if let category {
+            try CategoryReview(context: context, now: now).confirm(transaction, as: category)
+        } else {
+            transaction.category = nil
+            transaction.suggestedCategory = nil
+            transaction.needsReview = false
+            try context.save()
+        }
     }
 
     func delete(_ transaction: Transaction) throws {

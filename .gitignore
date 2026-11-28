@@ -7,5 +7,6 @@ xcuserdata/
 DerivedData/
 build/
 
-# Secrets: the Claude API key lives here and must never be committed
-Secrets.xcconfig
+# Secrets: the Claude API key lives here and must never be committed.
+# Copy Secrets.example.plist to Leftover/Config/Secrets.plist and add your key.
+Secrets.plist

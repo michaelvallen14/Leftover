@@ -23,9 +23,14 @@ struct TransactionFormView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
 
+    @Query private var merchantRules: [MerchantRule]
+
     @State private var amountText = ""
     @State private var merchant = ""
     @State private var date = Date.now
+    @State private var category: SpendingCategory?
+    /// Once the user picks a category, typing the merchant stops changing it.
+    @State private var categoryPickedByUser = false
     @FocusState private var focusedField: Field?
 
     private var amountCents: Int? {
@@ -53,7 +58,15 @@ struct TransactionFormView: View {
                         .textInputAutocapitalization(.words)
                         .submitLabel(.done)
                         .onSubmit(save)
+                        .onChange(of: merchant) { suggestCategoryFromRules() }
                     DatePicker("Date", selection: $date)
+                    Picker("Category", selection: categorySelection) {
+                        Text("None").tag(SpendingCategory?.none)
+                        ForEach(SpendingCategory.allCases) { option in
+                            Label(option.displayName, systemImage: option.systemImage)
+                                .tag(Optional(option))
+                        }
+                    }
                 }
                 .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
                 .foregroundStyle(Theme.Colors.textPrimary)
@@ -90,7 +103,27 @@ struct TransactionFormView: View {
             amountText = MoneyFormatter.editableString(cents: transaction.amountCents)
             merchant = transaction.merchant
             date = transaction.date
+            // Pre-select the rule match or AI suggestion; saving confirms it.
+            category = transaction.category ?? transaction.suggestedCategory
+            categoryPickedByUser = true
         }
+    }
+
+    private var categorySelection: Binding<SpendingCategory?> {
+        Binding(
+            get: { category },
+            set: { category = $0; categoryPickedByUser = true }
+        )
+    }
+
+    /// While adding, fill the category from rules as the merchant is typed.
+    private func suggestCategoryFromRules() {
+        guard !categoryPickedByUser else { return }
+        let rules = CategoryRules(userRules: Dictionary(
+            merchantRules.map { ($0.merchantKey, $0.category) },
+            uniquingKeysWith: { latest, _ in latest }
+        ))
+        category = rules.match(merchant)
     }
 
     private func save() {
@@ -98,9 +131,9 @@ struct TransactionFormView: View {
         let logger = TransactionLogger(context: context)
         switch mode {
         case .add:
-            try? logger.addManual(merchant: merchant, amountCents: amountCents, date: date)
+            try? logger.addManual(merchant: merchant, amountCents: amountCents, date: date, category: category)
         case .edit(let transaction):
-            try? logger.update(transaction, merchant: merchant, amountCents: amountCents, date: date)
+            try? logger.update(transaction, merchant: merchant, amountCents: amountCents, date: date, category: category)
         }
         dismiss()
     }

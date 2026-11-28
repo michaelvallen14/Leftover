@@ -51,15 +51,7 @@ struct TransactionListView: View {
         List {
             if !grouping.toReview.isEmpty {
                 Section {
-                    ForEach(grouping.toReview) { transaction in
-                        row(transaction)
-                            .swipeActions(edge: .leading) {
-                                Button("Reviewed", systemImage: "checkmark") {
-                                    try? logger.markReviewed(transaction)
-                                }
-                                .tint(Theme.Colors.mint)
-                            }
-                    }
+                    ForEach(grouping.toReview) { reviewRow($0) }
                 } header: {
                     sectionHeader("To review")
                 }
@@ -83,10 +75,34 @@ struct TransactionListView: View {
             TransactionRow(transaction: transaction)
         }
         .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
-        .swipeActions(edge: .trailing) {
-            Button("Delete", systemImage: "trash", role: .destructive) {
-                pendingDelete = transaction
+        .swipeActions(edge: .trailing) { deleteAction(transaction) }
+    }
+
+    /// A "To review" row: tap the details to edit, tap the chip to accept.
+    private func reviewRow(_ transaction: Transaction) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            Button {
+                formMode = .edit(transaction)
+            } label: {
+                TransactionRow(transaction: transaction)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+
+            ReviewChip(
+                transaction: transaction,
+                onAccept: { try? CategoryReview(context: context).accept(transaction) },
+                onChoose: { formMode = .edit(transaction) }
+            )
+        }
+        .padding(.vertical, Theme.Spacing.xs)
+        .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+        .swipeActions(edge: .trailing) { deleteAction(transaction) }
+    }
+
+    private func deleteAction(_ transaction: Transaction) -> some View {
+        Button("Delete", systemImage: "trash", role: .destructive) {
+            pendingDelete = transaction
         }
     }
 

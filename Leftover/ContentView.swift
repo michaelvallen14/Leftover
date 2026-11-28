@@ -9,6 +9,8 @@ struct ContentView: View {
     }
 
     @State private var selectedTab: AppTab = .home
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.modelContext) private var context
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -26,6 +28,18 @@ struct ContentView: View {
             }
         }
         .tint(Theme.Colors.mint)
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await refreshCategorySuggestions()
+        }
+    }
+
+    /// Each time the app opens: rules first, then Claude API suggestions for
+    /// merchants with no rule. Fails quietly (offline, no API key); you can
+    /// always pick a category yourself.
+    private func refreshCategorySuggestions() async {
+        let suggester = Secrets.claudeAPIKey.map { ClaudeCategoryClient(apiKey: $0) }
+        try? await CategorySuggestionRefresher(context: context, suggester: suggester).run()
     }
 }
 

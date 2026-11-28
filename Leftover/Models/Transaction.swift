@@ -22,10 +22,25 @@ final class Transaction {
     var sourceRaw: String
     /// New automatic entries (Apple Pay, screenshots) wait for review.
     var needsReview: Bool
+    /// The category in use: set by a rule or by the user. Never set by AI.
+    var categoryRaw: String?
+    /// A category suggested by the Claude API, waiting for the user to
+    /// confirm. It never counts anywhere until confirmed.
+    var suggestedCategoryRaw: String?
 
     var source: TransactionSource {
         get { TransactionSource(rawValue: sourceRaw) ?? .manual }
         set { sourceRaw = newValue.rawValue }
+    }
+
+    var category: SpendingCategory? {
+        get { categoryRaw.flatMap(SpendingCategory.init(rawValue:)) }
+        set { categoryRaw = newValue?.rawValue }
+    }
+
+    var suggestedCategory: SpendingCategory? {
+        get { suggestedCategoryRaw.flatMap(SpendingCategory.init(rawValue:)) }
+        set { suggestedCategoryRaw = newValue?.rawValue }
     }
 
     init(

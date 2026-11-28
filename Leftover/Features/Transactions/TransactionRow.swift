@@ -25,7 +25,9 @@ struct TransactionRow: View {
 
     private var subtitle: String {
         let time = transaction.date.formatted(date: .omitted, time: .shortened)
-        return "\(time) · \(sourceLabel)"
+        // Only confirmed or rule-matched categories show here, never a suggestion.
+        let detail = transaction.needsReview ? sourceLabel : (transaction.category?.displayName ?? sourceLabel)
+        return "\(time) · \(detail)"
     }
 
     private var sourceLabel: String {
