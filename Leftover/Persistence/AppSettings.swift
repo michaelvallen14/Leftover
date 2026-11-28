@@ -7,17 +7,29 @@ nonisolated enum AppSettings {
     enum Key {
         static let weeklyBudgetCents = "weeklyBudgetCents"
         static let lastCaption = "lastCaption" // "mood:index", per device only
+        static let splitRemindersEnabled = "splitRemindersEnabled"
+        static let splitThresholdCents = "splitThresholdCents"
     }
 
     static let defaultWeeklyBudgetCents = 85_000
+    static let defaultSplitThresholdCents = 5_000
+
+    static var splitRemindersEnabled: Bool {
+        store.bool(forKey: Key.splitRemindersEnabled) // off by default
+    }
+
+    static var splitThresholdCents: Int {
+        let saved = store.integer(forKey: Key.splitThresholdCents)
+        return saved > 0 ? saved : defaultSplitThresholdCents
+    }
 }
 
 extension Transaction {
-    /// How this transaction feeds the budget maths.
+    /// How this transaction feeds the budget maths. Group payments count only my share.
     var budgetEntry: BudgetEntry {
         BudgetEntry(
             date: date,
-            myShareCents: amountCents,
+            myShareCents: myShareCents,
             category: category,
             source: source,
             needsReview: needsReview

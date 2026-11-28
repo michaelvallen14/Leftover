@@ -4,30 +4,31 @@ import SwiftData
 /// The app's root: four tabs using the system TabView, which becomes
 /// Liquid Glass automatically on iOS 26.
 struct ContentView: View {
-    enum AppTab: Hashable {
-        case home, transactions, owed, settings
-    }
-
-    @State private var selectedTab: AppTab = .home
+    @Environment(AppRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var context
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            Tab("Home", systemImage: "house", value: AppTab.home) {
-                HomeView()
+        @Bindable var router = router
+
+        TabView(selection: $router.selectedTab) {
+            Tab("Home", systemImage: "house", value: AppRouter.Tab.home) {
+                HomeView(onSeeAllOwed: { router.selectedTab = .owed })
             }
-            Tab("Transactions", systemImage: "list.bullet", value: AppTab.transactions) {
+            Tab("Transactions", systemImage: "list.bullet", value: AppRouter.Tab.transactions) {
                 TransactionListView()
             }
-            Tab("Owed", systemImage: "person.2", value: AppTab.owed) {
-                PlaceholderScreen(title: "Owed", message: "Nobody owes you anything.")
+            Tab("Owed", systemImage: "person.2", value: AppRouter.Tab.owed) {
+                OwedView()
             }
-            Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
+            Tab("Settings", systemImage: "gearshape", value: AppRouter.Tab.settings) {
                 SettingsView()
             }
         }
         .tint(Theme.Colors.mint)
+        .sheet(item: $router.splitRequest) { request in
+            SplitSheetLoader(transactionID: request.transactionID)
+        }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             await refreshCategorySuggestions()
@@ -43,7 +44,30 @@ struct ContentView: View {
     }
 }
 
+/// Finds the transaction a "Split it?" notification points to.
+private struct SplitSheetLoader: View {
+    let transactionID: UUID
+    @Query private var matches: [Transaction]
+
+    init(transactionID: UUID) {
+        self.transactionID = transactionID
+        _matches = Query(filter: #Predicate<Transaction> { $0.id == transactionID })
+    }
+
+    var body: some View {
+        if let transaction = matches.first {
+            SplitView(transaction: transaction)
+        } else {
+            Text("This transaction was deleted.")
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .appBackground()
+        }
+    }
+}
+
 #Preview {
     ContentView()
+        .environment(AppRouter())
         .modelContainer(try! SharedModelContainer.inMemory())
 }

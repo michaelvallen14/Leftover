@@ -31,6 +31,7 @@ struct TransactionFormView: View {
     @State private var category: SpendingCategory?
     /// Once the user picks a category, typing the merchant stops changing it.
     @State private var categoryPickedByUser = false
+    @State private var showingSplit = false
     @FocusState private var focusedField: Field?
 
     private var amountCents: Int? {
@@ -66,6 +67,17 @@ struct TransactionFormView: View {
                             Label(option.displayName, systemImage: option.systemImage)
                                 .tag(Optional(option))
                         }
+                    }
+                    if case .edit(let transaction) = mode {
+                        Button { showingSplit = true } label: {
+                            HStack {
+                                Text("Paid for a group")
+                                Spacer()
+                                Text(splitSummary(transaction))
+                                    .foregroundStyle(Theme.Colors.textSecondary)
+                            }
+                        }
+                        .sheet(isPresented: $showingSplit) { SplitView(transaction: transaction) }
                     }
                 }
                 .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
@@ -107,6 +119,12 @@ struct TransactionFormView: View {
             category = transaction.category ?? transaction.suggestedCategory
             categoryPickedByUser = true
         }
+    }
+
+    /// "Sam, Alex" or "No" for the split row.
+    private func splitSummary(_ transaction: Transaction) -> String {
+        let names = transaction.splits.compactMap { $0.person?.name }
+        return names.isEmpty ? "No" : names.joined(separator: ", ")
     }
 
     private var categorySelection: Binding<SpendingCategory?> {

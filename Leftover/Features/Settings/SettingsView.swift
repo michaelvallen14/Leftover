@@ -3,31 +3,40 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage(AppSettings.Key.weeklyBudgetCents, store: AppSettings.store)
     private var budgetCents = AppSettings.defaultWeeklyBudgetCents
+    @AppStorage(AppSettings.Key.splitRemindersEnabled, store: AppSettings.store)
+    private var splitRemindersEnabled = false
+    @AppStorage(AppSettings.Key.splitThresholdCents, store: AppSettings.store)
+    private var splitThresholdCents = AppSettings.defaultSplitThresholdCents
 
     @State private var budgetText = ""
-    @FocusState private var editingBudget: Bool
+    @State private var thresholdText = ""
+    @State private var permissionDenied = false
+    @FocusState private var focusedField: Field?
+
+    private enum Field { case budget, threshold }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    HStack {
-                        Text("Weekly budget")
-                            .foregroundStyle(Theme.Colors.textPrimary)
-                        Spacer()
-                        TextField(
-                            MoneyFormatter.compactEditableString(cents: AppSettings.defaultWeeklyBudgetCents),
-                            text: $budgetText
-                        )
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .font(Theme.Fonts.rowAmount)
-                        .foregroundStyle(Theme.Colors.textPrimary)
-                        .focused($editingBudget)
-                        .accessibilityLabel("Weekly budget")
-                    }
+                    amountRow("Weekly budget", text: $budgetText, field: .budget)
                 } footer: {
                     Text("Monday to Sunday. Rent & Bills don't count toward it.")
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                }
+                .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+
+                Section {
+                    Toggle("“Split it?” reminder", isOn: reminderToggle)
+                        .tint(Theme.Colors.mint)
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                    if splitRemindersEnabled {
+                        amountRow("For taps over", text: $thresholdText, field: .threshold)
+                    }
+                } footer: {
+                    Text(permissionDenied
+                         ? "Notifications are off for Leftover. Turn them on in the iOS Settings app."
+                         : "After a big Apple Pay tap at food, entertainment or somewhere new.")
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }
                 .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
@@ -36,17 +45,52 @@ struct SettingsView: View {
             .scrollDismissesKeyboard(.interactively)
             .appBackground()
             .navigationTitle("Settings")
-            .onAppear { budgetText = MoneyFormatter.compactEditableString(cents: budgetCents) }
-            .onChange(of: budgetText) { saveBudget() }
-            .onChange(of: editingBudget) {
-                // Tidy the field when leaving it (e.g. "850.5" -> "850.50").
-                if !editingBudget { budgetText = MoneyFormatter.compactEditableString(cents: budgetCents) }
-            }
+            .onAppear(perform: refreshFields)
+            .onChange(of: budgetText) { save(budgetText, into: $budgetCents) }
+            .onChange(of: thresholdText) { save(thresholdText, into: $splitThresholdCents) }
+            .onChange(of: focusedField) { if focusedField == nil { refreshFields() } }
         }
     }
 
-    private func saveBudget() {
-        guard let cents = AmountParser.cents(from: budgetText), cents > 0 else { return }
-        budgetCents = cents
+    private func amountRow(_ title: String, text: Binding<String>, field: Field) -> some View {
+        HStack {
+            Text(title)
+                .foregroundStyle(Theme.Colors.textPrimary)
+            Spacer()
+            TextField("0", text: text)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .font(Theme.Fonts.rowAmount)
+                .foregroundStyle(Theme.Colors.textPrimary)
+                .focused($focusedField, equals: field)
+                .accessibilityLabel(title)
+        }
+    }
+
+    /// Turning the reminder on is the only place Leftover asks for
+    /// notification permission.
+    private var reminderToggle: Binding<Bool> {
+        Binding(
+            get: { splitRemindersEnabled },
+            set: { isOn in
+                guard isOn else { splitRemindersEnabled = false; return }
+                Task {
+                    let granted = await SplitNotifications.requestPermission()
+                    splitRemindersEnabled = granted
+                    permissionDenied = !granted
+                }
+            }
+        )
+    }
+
+    private func save(_ text: String, into cents: Binding<Int>) {
+        guard let value = AmountParser.cents(from: text), value > 0 else { return }
+        cents.wrappedValue = value
+    }
+
+    /// Tidies the fields when you leave them (e.g. "850.5" -> "850.50").
+    private func refreshFields() {
+        budgetText = MoneyFormatter.compactEditableString(cents: budgetCents)
+        thresholdText = MoneyFormatter.compactEditableString(cents: splitThresholdCents)
     }
 }

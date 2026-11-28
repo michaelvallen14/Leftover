@@ -59,15 +59,15 @@ struct TransactionLoggerTests {
 
     @Test("A repeat trigger within 60 seconds is ignored")
     func doubleFire() throws {
-        #expect(try logger(at: clock).logApplePayTap(merchant: "Coles", amount: "A$12.50") == .saved)
-        #expect(try logger(at: clock.addingTimeInterval(3)).logApplePayTap(merchant: "Coles", amount: "12.5") == .duplicate)
+        #expect(try logger(at: clock).logApplePayTap(merchant: "Coles", amount: "A$12.50").isSaved)
+        #expect(try logger(at: clock.addingTimeInterval(3)).logApplePayTap(merchant: "Coles", amount: "12.5").isDuplicate)
         #expect(try savedCount() == 1)
     }
 
     @Test("The same purchase again after 60 seconds is saved")
     func secondPurchase() throws {
         try logger(at: clock).logApplePayTap(merchant: "Coles", amount: "12.50")
-        #expect(try logger(at: clock.addingTimeInterval(61)).logApplePayTap(merchant: "Coles", amount: "12.50") == .saved)
+        #expect(try logger(at: clock.addingTimeInterval(61)).logApplePayTap(merchant: "Coles", amount: "12.50").isSaved)
         #expect(try savedCount() == 2)
     }
 
@@ -84,7 +84,7 @@ struct TransactionLoggerTests {
     @Test("A manual entry with the same details does not block an Apple Pay tap")
     func manualDoesNotBlock() throws {
         try logger(at: clock).addManual(merchant: "Coles", amountCents: 1250, date: clock)
-        #expect(try logger(at: clock).logApplePayTap(merchant: "Coles", amount: "12.50") == .saved)
+        #expect(try logger(at: clock).logApplePayTap(merchant: "Coles", amount: "12.50").isSaved)
     }
 
     @Test("Unreadable or zero amounts are rejected", arguments: ["abc", "0", "-5"])

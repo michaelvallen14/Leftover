@@ -2,9 +2,13 @@ import SwiftUI
 import SwiftData
 
 /// Home, top to bottom: avatar and caption, the hero "left this week" number,
-/// one thin progress bar, and the top 3 categories. Nothing else.
+/// one thin progress bar, the top 3 categories, and "Owed to you" when
+/// someone owes you. Nothing else.
 struct HomeView: View {
+    let onSeeAllOwed: () -> Void
+
     @Query private var transactions: [Transaction]
+    @Query(filter: #Predicate<SplitShare> { !$0.isPaid }) private var unpaidShares: [SplitShare]
     @AppStorage(AppSettings.Key.weeklyBudgetCents, store: AppSettings.store)
     private var budgetCents = AppSettings.defaultWeeklyBudgetCents
     @AppStorage(AppSettings.Key.lastCaption) private var lastCaption = ""
@@ -14,7 +18,8 @@ struct HomeView: View {
     @State private var caption = ""
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize = Theme.Fonts.heroSize
 
-    init() {
+    init(onSeeAllOwed: @escaping () -> Void = {}) {
+        self.onSeeAllOwed = onSeeAllOwed
         // Only this week's transactions are needed.
         let weekStart = BudgetWeek(containing: .now).start
         _transactions = Query(filter: #Predicate<Transaction> { $0.date >= weekStart })
@@ -27,6 +32,7 @@ struct HomeView: View {
             now: now
         )
         let mood = AvatarMood(fractionUsed: summary.fractionUsed)
+        let owed = OwedCalculator.totals(unpaidShares.compactMap(\.owedShare))
 
         NavigationStack {
             ScrollView {
@@ -35,6 +41,9 @@ struct HomeView: View {
                     hero(summary)
                     BudgetProgressBar(fraction: summary.fractionUsed, mood: mood)
                     TopCategoriesCard(totals: summary.topCategories)
+                    if !owed.isEmpty {
+                        OwedSummaryCard(owed: owed, onSeeAll: onSeeAllOwed)
+                    }
                 }
                 .padding(.horizontal, Theme.Spacing.l)
                 .padding(.vertical, Theme.Spacing.m)

@@ -27,7 +27,10 @@ struct TransactionRow: View {
         let time = transaction.date.formatted(date: .omitted, time: .shortened)
         // Only confirmed or rule-matched categories show here, never a suggestion.
         let detail = transaction.needsReview ? sourceLabel : (transaction.category?.displayName ?? sourceLabel)
-        return "\(time) · \(detail)"
+        let split = transaction.splits.isEmpty
+            ? ""
+            : " · Your share \(MoneyFormatter.string(cents: transaction.myShareCents))"
+        return "\(time) · \(detail)\(split)"
     }
 
     private var sourceLabel: String {

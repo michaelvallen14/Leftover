@@ -4,9 +4,12 @@ import SwiftData
 /// Creates, edits and removes transactions. Views and App Intents call this
 /// instead of touching the store directly.
 struct TransactionLogger {
-    enum Outcome: Equatable {
-        case saved
+    enum Outcome {
+        case saved(Transaction)
         case duplicate
+
+        var isSaved: Bool { if case .saved = self { true } else { false } }
+        var isDuplicate: Bool { if case .duplicate = self { true } else { false } }
     }
 
     enum LogError: Error, Equatable {
@@ -49,7 +52,7 @@ struct TransactionLogger {
         transaction.category = try CategoryReview(context: context).currentRules().match(merchant)
         context.insert(transaction)
         try context.save()
-        return .saved
+        return .saved(transaction)
     }
 
     /// Adds a manual entry (cash, transfers, anything Apple Pay missed).

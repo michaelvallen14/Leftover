@@ -23,10 +23,14 @@ struct LogTransactionIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         let logger = TransactionLogger(context: SharedModelContainer.shared.mainContext)
+        let outcome: TransactionLogger.Outcome
         do {
-            try logger.logApplePayTap(merchant: merchant, amount: amount)
+            outcome = try logger.logApplePayTap(merchant: merchant, amount: amount)
         } catch TransactionLogger.LogError.invalidAmount {
             throw LogTransactionIntentError.unreadableAmount(amount)
+        }
+        if case .saved(let transaction) = outcome {
+            await SplitNotifications.sendIfNeeded(for: transaction)
         }
         return .result()
     }

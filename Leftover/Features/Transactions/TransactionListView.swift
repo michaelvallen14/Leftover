@@ -5,6 +5,7 @@ import SwiftData
 /// "To review" section at the top.
 struct TransactionListView: View {
     @Environment(\.modelContext) private var context
+    @Environment(AppRouter.self) private var router
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
 
     @State private var formMode: TransactionFormView.Mode?
@@ -75,7 +76,16 @@ struct TransactionListView: View {
             TransactionRow(transaction: transaction)
         }
         .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+        .swipeActions(edge: .leading) { splitAction(transaction) }
         .swipeActions(edge: .trailing) { deleteAction(transaction) }
+    }
+
+    /// Swipe right on any transaction to split it with a group.
+    private func splitAction(_ transaction: Transaction) -> some View {
+        Button("Split", systemImage: "person.2") {
+            router.openSplit(for: transaction.id)
+        }
+        .tint(Theme.Colors.mint)
     }
 
     /// A "To review" row: tap the details to edit, tap the chip to accept.
@@ -97,6 +107,7 @@ struct TransactionListView: View {
         }
         .padding(.vertical, Theme.Spacing.xs)
         .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+        .swipeActions(edge: .leading) { splitAction(transaction) }
         .swipeActions(edge: .trailing) { deleteAction(transaction) }
     }
 
@@ -122,5 +133,6 @@ struct TransactionListView: View {
 
 #Preview {
     TransactionListView()
+        .environment(AppRouter())
         .modelContainer(try! SharedModelContainer.inMemory())
 }

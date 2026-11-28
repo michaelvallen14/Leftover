@@ -27,6 +27,14 @@ final class Transaction {
     /// A category suggested by the Claude API, waiting for the user to
     /// confirm. It never counts anywhere until confirmed.
     var suggestedCategoryRaw: String?
+    /// Set when you paid for a group: what each other person owes you.
+    @Relationship(deleteRule: .cascade, inverse: \SplitShare.transaction)
+    var splits: [SplitShare] = []
+
+    /// What this payment really cost you. Only this counts toward the budget.
+    var myShareCents: Int {
+        amountCents - splits.reduce(0) { $0 + $1.amountCents }
+    }
 
     var source: TransactionSource {
         get { TransactionSource(rawValue: sourceRaw) ?? .manual }
