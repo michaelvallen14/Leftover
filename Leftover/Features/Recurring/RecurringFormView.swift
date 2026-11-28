@@ -140,7 +140,7 @@ struct RecurringFormView: View {
             }
         }
         // Anything due today (or earlier) is added straight away.
-        try? runner.addDuePayments()
+        _ = try? runner.addDuePayments()
         dismiss()
     }
 }

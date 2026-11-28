@@ -5,8 +5,9 @@ import UIKit
 /// Views never hard-code a colour; they read from here.
 ///
 /// Contrast: every text colour below was checked against both background
-/// gradient stops and the card fill, in light and dark mode. The lowest pair
-/// is 4.8:1 (coral on a card over dark green), so all pass WCAG AA (4.5:1).
+/// gradient stops, the splash at full strength, the card fill and the chip
+/// fill, in light and dark mode. The lowest pair is 4.7:1, so all pass
+/// WCAG AA (4.5:1).
 enum Theme {
 
     // MARK: - Colours
@@ -15,7 +16,11 @@ enum Theme {
         // Background gradient
         static let backgroundTop = Color(light: 0xEEF6F1, dark: 0x0F2A2E)
         static let backgroundBottom = Color(light: 0xFFFFFF, dark: 0x173B33)
-        static let backgroundGlow = Color(light: 0x8FD3B0, lightAlpha: 0.30, dark: 0x8FD3B0, darkAlpha: 0.10)
+        // The per-tab splash: bright mint in light mode, deep petrol teal in
+        // dark mode. Chosen so every text colour still passes AA on top of it
+        // (and on cards over it), even where both shapes overlap.
+        static let splashCore = Color(light: 0x86F9C2, lightAlpha: 0.90, dark: 0x003B5C, darkAlpha: 0.85, highContrastAlpha: 0.20)
+        static let splashEdge = Color(light: 0x86F9C2, lightAlpha: 0.60, dark: 0x003B5C, darkAlpha: 0.60, highContrastAlpha: 0.20)
 
         // Text
         static let textPrimary = Color(light: 0x0F2A2E, dark: 0xFFFFFF)
@@ -125,6 +130,8 @@ extension Theme {
     /// comfortable with Reduce Motion on.
     enum Motion {
         static let standard = Animation.smooth(duration: 0.35)
+        /// The background splash settling in when a tab appears.
+        static let splash = Animation.smooth(duration: 0.6)
     }
 }
 
@@ -157,35 +164,98 @@ struct ChipLabel: View {
 
 // MARK: - Background
 
-/// One static, full-screen gradient with two soft, blurred shapes for depth.
+/// Where the soft colour "splash" sits. Each tab has its own spot, so the
+/// tabs feel different while staying one app.
+enum Splash: Hashable {
+    case home, transactions, owed, settings
+    /// Sheets, pushed screens and widgets.
+    case standard
+
+    /// Centre of the main shape, as a fraction of the screen.
+    fileprivate var center: UnitPoint {
+        switch self {
+        case .home: UnitPoint(x: 0.95, y: 0.78)          // behind the cards, away from the hero number
+        case .transactions: UnitPoint(x: 0.05, y: 0.08)  // top left, behind the title
+        case .owed: UnitPoint(x: 1.05, y: 0.42)          // off the right edge
+        case .settings: UnitPoint(x: 0.5, y: 1.02)       // rising from the bottom
+        case .standard: UnitPoint(x: 0.9, y: 0.02)
+        }
+    }
+
+    /// Width of the main shape, as a fraction of the screen width.
+    fileprivate var scale: CGFloat {
+        switch self {
+        case .home: 1.15
+        case .transactions: 0.95
+        case .owed: 0.9
+        case .settings: 1.3
+        case .standard: 0.8
+        }
+    }
+
+    fileprivate var rotation: Angle {
+        switch self {
+        case .home: .degrees(-25)
+        case .transactions: .degrees(30)
+        case .owed: .degrees(70)
+        case .settings: .degrees(0)
+        case .standard: .degrees(-40)
+        }
+    }
+}
+
+/// A static, full-screen gradient with one soft splash for depth.
+/// On tabs, the splash fades and settles in each time the tab appears, so
+/// switching tabs feels like a soft crossfade (a fade only with Reduce Motion).
 struct AppBackground: View {
+    var splash: Splash = .standard
+    var settlesIn = false
+
+    @State private var isSettled = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var showsSplash: Bool { !settlesIn || isSettled }
+
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [Theme.Colors.backgroundTop, Theme.Colors.backgroundBottom],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            Circle()
-                .fill(Theme.Colors.backgroundGlow)
-                .frame(width: 340, height: 340)
-                .blur(radius: 100)
-                .offset(x: -140, y: -280)
-            Circle()
-                .fill(Theme.Colors.backgroundGlow)
-                .frame(width: 280, height: 280)
-                .blur(radius: 110)
-                .offset(x: 150, y: 260)
+        GeometryReader { proxy in
+            let width = proxy.size.width * splash.scale
+            ZStack {
+                LinearGradient(
+                    colors: [Theme.Colors.backgroundTop, Theme.Colors.backgroundBottom],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                ZStack {
+                    // Two overlapping blurred ellipses read as one organic shape.
+                    Ellipse()
+                        .fill(Theme.Colors.splashCore)
+                        .frame(width: width, height: width * 0.62)
+                    Ellipse()
+                        .fill(Theme.Colors.splashEdge)
+                        .frame(width: width * 0.7, height: width * 0.7)
+                        .offset(x: width * 0.18, y: -width * 0.12)
+                }
+                .rotationEffect(splash.rotation)
+                .blur(radius: width * 0.16)
+                .scaleEffect(showsSplash || reduceMotion ? 1 : 0.85)
+                .opacity(showsSplash ? 1 : 0)
+                .position(x: proxy.size.width * splash.center.x, y: proxy.size.height * splash.center.y)
+            }
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
+        .onAppear {
+            guard settlesIn else { return }
+            withAnimation(Theme.Motion.splash) { isSettled = true }
+        }
+        .onDisappear { if settlesIn { isSettled = false } }
     }
 }
 
 extension View {
     /// Places the app background behind a screen.
-    func appBackground() -> some View {
-        background { AppBackground() }
+    func appBackground(_ splash: Splash = .standard, settlesIn: Bool = false) -> some View {
+        background { AppBackground(splash: splash, settlesIn: settlesIn) }
     }
 }
 

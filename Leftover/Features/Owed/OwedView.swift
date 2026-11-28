@@ -50,7 +50,7 @@ struct OwedView: View {
                 }
             }
             .animation(Theme.Motion.standard, value: owed.isEmpty && paidBack.isEmpty)
-            .appBackground()
+            .appBackground(.owed, settlesIn: true)
             .navigationTitle("Owed")
         }
     }

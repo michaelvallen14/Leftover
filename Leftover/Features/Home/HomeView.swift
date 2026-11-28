@@ -51,7 +51,7 @@ struct HomeView: View {
                 .padding(.vertical, Theme.Spacing.m)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .appBackground()
+            .appBackground(.home, settlesIn: true)
             .toolbar(.hidden, for: .navigationBar)
         }
         .onAppear { rotateCaption(for: mood) }
