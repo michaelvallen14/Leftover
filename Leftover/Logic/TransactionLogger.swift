@@ -82,7 +82,11 @@ struct TransactionLogger {
         category: SpendingCategory?
     ) throws {
         guard amountCents > 0 else { throw LogError.invalidAmount }
-        transaction.merchant = Self.cleanMerchant(merchant)
+        let newName = Self.cleanMerchant(merchant)
+        if transaction.source == .screenshot {
+            try rememberPayeeCorrection(from: transaction.merchant, to: newName)
+        }
+        transaction.merchant = newName
         transaction.amountCents = amountCents
         transaction.date = date
 
@@ -102,6 +106,20 @@ struct TransactionLogger {
     }
 
     // MARK: - Helpers
+
+    /// Renaming a screenshot transfer's payee ("R Okafor" -> "Rosa Okafor")
+    /// teaches the app the full name for next time.
+    private func rememberPayeeCorrection(from oldName: String, to newName: String) throws {
+        let key = Person.key(for: oldName)
+        guard !key.isEmpty, key != Person.key(for: newName) else { return }
+        let existing = try context.fetch(FetchDescriptor<PayeeCorrection>(predicate: #Predicate { $0.bankNameKey == key })).first
+        if let existing {
+            existing.fullName = newName
+            existing.updatedAt = now()
+        } else {
+            context.insert(PayeeCorrection(bankNameKey: key, fullName: newName, updatedAt: now()))
+        }
+    }
 
     static func cleanMerchant(_ merchant: String) -> String {
         let trimmed = merchant.trimmingCharacters(in: .whitespacesAndNewlines)

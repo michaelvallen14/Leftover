@@ -112,7 +112,7 @@ struct ScreenshotScanner {
                 continue
             }
             context.insert(Transaction(
-                merchant: transfer.payee,
+                merchant: try fullName(for: transfer.payee),
                 amountCents: transfer.amountCents,
                 date: transfer.date,
                 source: .screenshot,
@@ -127,6 +127,17 @@ struct ScreenshotScanner {
     }
 
     // MARK: - Helpers
+
+    /// "R OKAFOR" -> "Rosa Okafor" when a correction or saved person says so.
+    private func fullName(for bankName: String) throws -> String {
+        let corrections = try context.fetch(FetchDescriptor<PayeeCorrection>())
+        let people = try context.fetch(FetchDescriptor<Person>())
+        return PayeeNameResolver.resolve(
+            bankName,
+            corrections: Dictionary(corrections.map { ($0.bankNameKey, $0.fullName) }, uniquingKeysWith: { latest, _ in latest }),
+            knownPeople: people.map(\.name)
+        )
+    }
 
     private func alreadyProcessed(_ hash: String) throws -> Bool {
         try context.fetchCount(FetchDescriptor<ProcessedScreenshot>(predicate: #Predicate { $0.contentHash == hash })) > 0

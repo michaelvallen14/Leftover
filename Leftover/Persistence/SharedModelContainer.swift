@@ -6,7 +6,7 @@ import SwiftData
 enum SharedModelContainer {
     nonisolated static let appGroupID = "group.com.michaelvallen.Leftover"
 
-    static let schema = Schema([Transaction.self, MerchantRule.self, Person.self, SplitShare.self, RecurringPayment.self, ProcessedScreenshot.self])
+    static let schema = Schema([Transaction.self, MerchantRule.self, Person.self, SplitShare.self, RecurringPayment.self, ProcessedScreenshot.self, PayeeCorrection.self])
 
     /// The on-device store used by the app and its intents.
     static let shared: ModelContainer = {

@@ -196,6 +196,29 @@ struct ScreenshotScannerTests {
         #expect(try await scanner(extractor: extractor).scan([screenshot("garbled")]).added == 1)
     }
 
+    @Test("A saved person's full name replaces the bank's initial + surname")
+    func usesSavedPerson() async throws {
+        let dinner = Transaction(merchant: "Dinner", amountCents: 9_000, date: date(2026, 11, 20, 19), source: .manual, needsReview: false)
+        context.insert(dinner)
+        try SplitEditor(context: context).saveSplit(for: dinner, shares: [.init(name: "Jo Nguyen", amountCents: 3_000)])
+
+        try await scanner().scan([screenshot("revolut")]) // bank shows "J NGUYEN"
+        #expect(try transactions().contains { $0.merchant == "Jo Nguyen" && $0.source == .screenshot })
+    }
+
+    @Test("Correcting a payee once fixes it for the next screenshot")
+    func learnsCorrection() async throws {
+        try await scanner().scan([screenshot("revolut")])
+        let first = try #require(try transactions().first)
+        #expect(first.merchant == "J Nguyen")
+        try TransactionLogger(context: context).update(first, merchant: "Jo Nguyen", amountCents: first.amountCents, date: first.date, category: nil)
+
+        try context.delete(model: Transaction.self)
+        try context.delete(model: ProcessedScreenshot.self)
+        try await scanner().scan([screenshot("revolut#again")])
+        #expect(try transactions().first?.merchant == "Jo Nguyen")
+    }
+
     @Test("Unchecked screenshot transfers don't count toward the budget until reviewed")
     func budgetWaitsForReview() async throws {
         try await scanner().scan([screenshot("commBankPerson")])
@@ -203,6 +226,29 @@ struct ScreenshotScannerTests {
         let summary = BudgetCalculator.summary(entries: entries, budgetCents: 85_000, now: now,
                                                calendar: BudgetWeek.mondayCalendar(timeZone: melbourne))
         #expect(summary.spentCents == 0)
+    }
+}
+
+struct PayeeNameResolverTests {
+    @Test("Initial + surname, merged or not, matches a saved full name", arguments: ["R OKAFOR", "ROKAFOR", "OKAFOR R", "rosa okafor"])
+    func matchesSavedPerson(bankName: String) {
+        #expect(PayeeNameResolver.resolve(bankName, corrections: [:], knownPeople: ["Sam Taylor", "Rosa Okafor"]) == "Rosa Okafor")
+    }
+
+    @Test("Two saved people who could match: no guessing")
+    func ambiguous() {
+        #expect(PayeeNameResolver.resolve("R OKAFOR", corrections: [:], knownPeople: ["Rosa Okafor", "Ruth Okafor"]) == "R Okafor")
+    }
+
+    @Test("A previous correction wins")
+    func correction() {
+        #expect(PayeeNameResolver.resolve("R OKAFOR", corrections: ["r okafor": "Rosa Okafor"], knownPeople: []) == "Rosa Okafor")
+    }
+
+    @Test("Unknown names are tidied, not invented")
+    func tidy() {
+        #expect(PayeeNameResolver.resolve("D MORALES", corrections: [:], knownPeople: ["Rosa Okafor"]) == "D Morales")
+        #expect(PayeeNameResolver.resolve("Sam Taylor", corrections: [:], knownPeople: []) == "Sam Taylor")
     }
 }
 
