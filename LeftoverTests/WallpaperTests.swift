@@ -120,3 +120,26 @@ struct RowDetailsTests {
         #expect(Initials.of(name) == expected)
     }
 }
+
+struct BlinkTests {
+    @Test("Eyes are open most of the time")
+    func mostlyOpen() {
+        let samples = stride(from: 0.0, to: 60, by: 0.01).map(Blink.openness(at:))
+        let open = samples.filter { $0 == 1 }.count
+        #expect(Double(open) / Double(samples.count) > 0.9)
+    }
+
+    @Test("A blink shuts the eyes halfway through and opens them again")
+    func blinkShape() {
+        #expect(Blink.openness(at: 4.7 * 2 + Blink.duration / 2) < 0.05)
+        #expect(Blink.openness(at: 4.7 * 2 + Blink.duration + 0.01) == 1)
+    }
+
+    @Test("Openness always stays between 0 and 1")
+    func bounded() {
+        for t in stride(from: 0.0, to: 30, by: 0.003) {
+            let value = Blink.openness(at: t)
+            #expect(value >= 0 && value <= 1)
+        }
+    }
+}

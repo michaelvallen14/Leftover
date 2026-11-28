@@ -25,7 +25,7 @@ struct AvatarView: View {
             ZStack {
                 Canvas { context, canvas in drawOrb(in: &context, size: canvas.width, time: time) }
                     .widgetAccentable()
-                Canvas { context, canvas in drawFace(in: &context, size: canvas.width) }
+                Canvas { context, canvas in drawFace(in: &context, size: canvas.width, eyesOpen: moving ? Blink.openness(at: time) : 1) }
             }
             // A gentle float: up and down by 3% of its size, every 4 seconds.
             .offset(y: size * 0.03 * sin(time * 2 * .pi / 4))
@@ -88,10 +88,10 @@ struct AvatarView: View {
     // MARK: - Face
 
     /// White vector lines with a soft glow.
-    private func drawFace(in context: inout GraphicsContext, size s: CGFloat) {
+    private func drawFace(in context: inout GraphicsContext, size s: CGFloat, eyesOpen: Double) {
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * s, y: y * s) }
-        let face = facePath(p, size: s)
-        let dots = eyePath(p, size: s)
+        let face = facePath(p, size: s, eyesOpen: eyesOpen)
+        let dots = eyePath(p, size: s, eyesOpen: eyesOpen)
         let style = StrokeStyle(lineWidth: max(1, 0.034 * s), lineCap: .round, lineJoin: .round)
         let white = GraphicsContext.Shading.color(Theme.Colors.avatarLines)
 
@@ -107,7 +107,7 @@ struct AvatarView: View {
 
     /// Eyebrows and the "L" nose. No mouth: the brows and eyes carry the
     /// mood (happy, unsure, sad, then angry).
-    private func facePath(_ p: (CGFloat, CGFloat) -> CGPoint, size s: CGFloat) -> Path {
+    private func facePath(_ p: (CGFloat, CGFloat) -> CGPoint, size s: CGFloat, eyesOpen: Double) -> Path {
         var path = Path()
 
         // Each brow: outer end, inner end and how much it arches (higher y = lower on the face).
@@ -132,7 +132,8 @@ struct AvatarView: View {
         if mood == .chill {
             for x in [0.37, 0.63] {
                 path.move(to: p(x - 0.045, 0.49))
-                path.addQuadCurve(to: p(x + 0.045, 0.49), control: p(x, 0.43))
+                // Blinking flattens the crescent into a line.
+                path.addQuadCurve(to: p(x + 0.045, 0.49), control: p(x, 0.49 - 0.06 * eyesOpen))
             }
         }
         return path
@@ -140,16 +141,20 @@ struct AvatarView: View {
 
     /// Dot eyes. Happy draws crescents instead (in `facePath`), sad adds a
     /// tear, angry narrows them to short slits.
-    private func eyePath(_ p: (CGFloat, CGFloat) -> CGPoint, size s: CGFloat) -> Path {
+    private func eyePath(_ p: (CGFloat, CGFloat) -> CGPoint, size s: CGFloat, eyesOpen: Double) -> Path {
+        // Closed eyes shrink to a short line, never to nothing.
+        let squash = max(eyesOpen, 0.15)
         var path = Path()
         for x in [0.37, 0.63] where mood != .chill {
             let c = p(x, 0.47)
             if mood == .meltdown {
-                path.addRoundedRect(in: CGRect(x: c.x - 0.04 * s, y: c.y - 0.014 * s, width: 0.08 * s, height: 0.028 * s),
-                                    cornerSize: CGSize(width: 0.014 * s, height: 0.014 * s))
+                let h = 0.028 * s * squash
+                path.addRoundedRect(in: CGRect(x: c.x - 0.04 * s, y: c.y - h / 2, width: 0.08 * s, height: h),
+                                    cornerSize: CGSize(width: h / 2, height: h / 2))
             } else {
                 let r = 0.03 * s
-                path.addEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
+                let h = r * 2 * squash
+                path.addEllipse(in: CGRect(x: c.x - r, y: c.y - h / 2, width: r * 2, height: h))
             }
         }
         if mood == .stressed {
@@ -169,4 +174,26 @@ struct AvatarView: View {
     }
     .padding()
     .appBackground()
+}
+
+/// When Sprout blinks: every 4.7 seconds, plus a quick double blink every
+/// 13.1 seconds, so it never looks mechanical. Each blink takes 0.16 s.
+nonisolated enum Blink {
+    static let duration = 0.16
+
+    /// 1 = eyes open, 0 = shut.
+    static func openness(at time: Double) -> Double {
+        let single = time.truncatingRemainder(dividingBy: 4.7)
+        let double = time.truncatingRemainder(dividingBy: 13.1)
+        if single < duration { return curve(single) }
+        for start in [0.6, 0.85] where double >= start && double < start + duration {
+            return curve(double - start)
+        }
+        return 1
+    }
+
+    /// Shut halfway through, open again at the end.
+    private static func curve(_ t: Double) -> Double {
+        abs(t - duration / 2) / (duration / 2)
+    }
 }
