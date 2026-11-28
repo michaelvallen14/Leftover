@@ -43,7 +43,7 @@ struct ApplePaySetupGuideView: View {
                 }
                 .padding(.vertical, Theme.Spacing.xs)
                 .accessibilityElement(children: .combine)
-                .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+                .listRowBackground(GroupedRowFill())
             }
 
             Section {

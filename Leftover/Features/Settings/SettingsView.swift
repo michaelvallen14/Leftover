@@ -25,6 +25,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
+                    amountRow("Weekly budget", text: $budgetText, field: .budget)
                     NavigationLink {
                         RecurringListView()
                     } label: {
@@ -37,8 +38,35 @@ struct SettingsView: View {
                                 .foregroundStyle(Theme.Colors.textSecondary)
                         }
                     }
+                } header: {
+                    sectionHeader("Budget")
+                } footer: {
+                    Text("Monday to Sunday. Rent & Bills don't count toward it.")
+                        .foregroundStyle(Theme.Colors.textSecondary)
                 }
-                .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+                .listRowBackground(GroupedRowFill())
+
+                Section {
+                    NavigationLink("Set up Apple Pay logging") {
+                        ApplePaySetupGuideView()
+                    }
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                    Toggle("“Split it?” reminder", isOn: reminderToggle)
+                        .tint(Theme.Colors.mint)
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                    if splitRemindersEnabled {
+                        amountRow("For taps over", text: $thresholdText, field: .threshold)
+                            .transition(.opacity)
+                    }
+                } header: {
+                    sectionHeader("Logging")
+                } footer: {
+                    Text(permissionDenied
+                         ? "Notifications are off for Leftover. Turn them on in the iOS Settings app."
+                         : "The reminder comes after a big Apple Pay tap at food, entertainment or somewhere new.")
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                }
+                .listRowBackground(GroupedRowFill())
 
                 Section {
                     NavigationLink {
@@ -52,40 +80,10 @@ struct SettingsView: View {
                                 .foregroundStyle(Theme.Colors.textSecondary)
                         }
                     }
+                } header: {
+                    sectionHeader("Appearance")
                 }
-                .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
-
-                Section {
-                    amountRow("Weekly budget", text: $budgetText, field: .budget)
-                } footer: {
-                    Text("Monday to Sunday. Rent & Bills don't count toward it.")
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                }
-                .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
-
-                Section {
-                    NavigationLink("Set up Apple Pay logging") {
-                        ApplePaySetupGuideView()
-                    }
-                    .foregroundStyle(Theme.Colors.textPrimary)
-                }
-                .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
-
-                Section {
-                    Toggle("“Split it?” reminder", isOn: reminderToggle)
-                        .tint(Theme.Colors.mint)
-                        .foregroundStyle(Theme.Colors.textPrimary)
-                    if splitRemindersEnabled {
-                        amountRow("For taps over", text: $thresholdText, field: .threshold)
-                            .transition(.opacity)
-                    }
-                } footer: {
-                    Text(permissionDenied
-                         ? "Notifications are off for Leftover. Turn them on in the iOS Settings app."
-                         : "After a big Apple Pay tap at food, entertainment or somewhere new.")
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                }
-                .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+                .listRowBackground(GroupedRowFill())
             }
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
@@ -98,6 +96,14 @@ struct SettingsView: View {
             .onChange(of: thresholdText) { save(thresholdText, into: $splitThresholdCents) }
             .onChange(of: focusedField) { if focusedField == nil { refreshFields() } }
         }
+    }
+
+    /// Small capitals above each group, as on the Transactions list.
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title.uppercased())
+            .font(Theme.Fonts.sectionHeader)
+            .tracking(0.8)
+            .foregroundStyle(Theme.Colors.textSecondary)
     }
 
     /// "4 · $1,883/mo", or empty when there are none.

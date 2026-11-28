@@ -424,9 +424,28 @@ extension View {
     /// Space between capsule rows, and compact gaps between sections.
     func capsuleList() -> some View {
         self
-            .listRowSpacing(Theme.Spacing.s)
+            .listRowSpacing(Theme.Spacing.s + 4)
             .listSectionSpacing(.compact)
             .scrollContentBackground(.hidden)
+    }
+}
+
+// MARK: - Grouped form rows
+
+/// The background of a row in a Form section. It's a plain rectangle on
+/// purpose: iOS rounds the section as a whole, so a group of rows reads as
+/// one glass card with thin dividers, not a stack of separate pills.
+struct GroupedRowFill: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        if reduceTransparency {
+            Rectangle().fill(Theme.Colors.cardFillSolid)
+        } else {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .overlay(Theme.Colors.cardFill)
+        }
     }
 }
 

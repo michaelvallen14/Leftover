@@ -68,7 +68,7 @@ struct RecurringFormView: View {
                     Text(footer)
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }
-                .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+                .listRowBackground(GroupedRowFill())
                 .foregroundStyle(Theme.Colors.textPrimary)
             }
             .scrollContentBackground(.hidden)

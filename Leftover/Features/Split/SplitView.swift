@@ -58,7 +58,7 @@ struct SplitView: View {
                             .foregroundStyle(Theme.Colors.textPrimary)
                     }
                 }
-                .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+                .listRowBackground(GroupedRowFill())
 
                 Section {
                     ForEach(rows) { row in
@@ -124,7 +124,7 @@ struct SplitView: View {
                     Text("Who owes you")
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }
-                .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+                .listRowBackground(GroupedRowFill())
 
                 if !rows.isEmpty {
                     Section {
@@ -149,7 +149,7 @@ struct SplitView: View {
                                 .foregroundStyle(Theme.Colors.textSecondary)
                         }
                     }
-                    .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+                    .listRowBackground(GroupedRowFill())
                 }
             }
             .scrollContentBackground(.hidden)

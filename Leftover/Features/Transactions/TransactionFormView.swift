@@ -80,7 +80,7 @@ struct TransactionFormView: View {
                         .sheet(isPresented: $showingSplit) { SplitView(transaction: transaction) }
                     }
                 }
-                .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+                .listRowBackground(GroupedRowFill())
                 .foregroundStyle(Theme.Colors.textPrimary)
             }
             .scrollContentBackground(.hidden)
