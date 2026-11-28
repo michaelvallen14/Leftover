@@ -188,6 +188,10 @@ private struct ProgressCapsule: View {
 
 // MARK: - Widgets
 
+/// In the normal style the widget always uses the Leftover mint background,
+/// whatever wallpaper the app uses. For a see-through widget, choose the
+/// Clear style on the Home Screen (Edit › Customize › Clear): iOS removes
+/// this background and draws the widget as glass over your wallpaper.
 struct BudgetWidget: Widget {
     let kind = "LeftoverBudget"
 
@@ -195,7 +199,7 @@ struct BudgetWidget: Widget {
         StaticConfiguration(kind: kind, provider: BudgetProvider()) { entry in
             BudgetWidgetView(entry: entry)
                 .widgetURL(addTransactionURL)
-                .containerBackground(for: .widget) { AppBackground(inWidget: true) }
+                .containerBackground(for: .widget) { AppBackground(inWidget: true, wallpaperOverride: .mint) }
         }
         .configurationDisplayName("Left this week")
         .description("What's left of your weekly budget, and how Sprout feels about it. Tap to add a transaction.")
