@@ -130,13 +130,22 @@ struct AvatarView: View {
         return path
     }
 
-    /// Tall pill eyes; angry narrows them to slanted slits. Blinking
-    /// squashes them to a dot.
+    /// Tall pill eyes; happy bends them into smiling crescents, angry narrows
+    /// them to slanted slits. Blinking squashes them.
     private func eyesPath(_ p: (CGFloat, CGFloat) -> CGPoint, eyesOpen: Double) -> Path {
         var path = Path()
         if mood == .meltdown {
             path.move(to: p(0.34, 0.48)); path.addLine(to: p(0.41, 0.465))
             path.move(to: p(0.66, 0.48)); path.addLine(to: p(0.59, 0.465))
+            return path
+        }
+        if mood == .chill {
+            // Happy: bent, smiling eyes (upturned crescents). A blink
+            // flattens them.
+            for x in [0.375, 0.625] {
+                path.move(to: p(x - 0.05, 0.49))
+                path.addQuadCurve(to: p(x + 0.05, 0.49), control: p(x, 0.49 - 0.1 * max(eyesOpen, 0.1)))
+            }
             return path
         }
         // Half the pill's height; sad eyes are a little shorter.
