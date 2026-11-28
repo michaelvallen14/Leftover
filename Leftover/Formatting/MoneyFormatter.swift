@@ -9,6 +9,11 @@ nonisolated enum MoneyFormatter {
         dollars(cents).formatted(.currency(code: currencyCode))
     }
 
+    /// "$1,883", rounded to whole dollars, for summaries like "$63/mo".
+    static func wholeDollars(cents: Int) -> String {
+        dollars(cents).formatted(.currency(code: currencyCode).precision(.fractionLength(0)))
+    }
+
     /// "12.50", for pre-filling the amount field when editing.
     static func editableString(cents: Int) -> String {
         dollars(cents).formatted(.number.precision(.fractionLength(2)).grouping(.never))

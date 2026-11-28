@@ -27,6 +27,9 @@ final class Transaction {
     /// A category suggested by the Claude API, waiting for the user to
     /// confirm. It never counts anywhere until confirmed.
     var suggestedCategoryRaw: String?
+    /// For recurring payments: which payment and due date this is, so the
+    /// same due date is never added twice.
+    var recurringKey: String?
     /// Set when you paid for a group: what each other person owes you.
     @Relationship(deleteRule: .cascade, inverse: \SplitShare.transaction)
     var splits: [SplitShare] = []

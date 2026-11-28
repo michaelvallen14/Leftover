@@ -38,7 +38,7 @@ struct TransactionRow: View {
         case .applePay: "Apple Pay"
         case .manual: "Manual"
         case .screenshot: "Transfer"
-        case .subscription: "Subscription"
+        case .subscription: "Recurring"
         }
     }
 }

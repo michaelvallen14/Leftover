@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 struct SettingsView: View {
     @AppStorage(AppSettings.Key.weeklyBudgetCents, store: AppSettings.store)
@@ -7,6 +8,8 @@ struct SettingsView: View {
     private var splitRemindersEnabled = false
     @AppStorage(AppSettings.Key.splitThresholdCents, store: AppSettings.store)
     private var splitThresholdCents = AppSettings.defaultSplitThresholdCents
+
+    @Query private var recurringPayments: [RecurringPayment]
 
     @State private var budgetText = ""
     @State private var thresholdText = ""
@@ -18,6 +21,22 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink {
+                        RecurringListView()
+                    } label: {
+                        HStack {
+                            Text("Recurring")
+                                .foregroundStyle(Theme.Colors.textPrimary)
+                            Spacer()
+                            Text(recurringSummary)
+                                .font(Theme.Fonts.body.monospacedDigit())
+                                .foregroundStyle(Theme.Colors.textSecondary)
+                        }
+                    }
+                }
+                .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+
                 Section {
                     amountRow("Weekly budget", text: $budgetText, field: .budget)
                 } footer: {
@@ -53,6 +72,15 @@ struct SettingsView: View {
             .onChange(of: thresholdText) { save(thresholdText, into: $splitThresholdCents) }
             .onChange(of: focusedField) { if focusedField == nil { refreshFields() } }
         }
+    }
+
+    /// "4 · $1,883/mo", or empty when there are none.
+    private var recurringSummary: String {
+        guard !recurringPayments.isEmpty else { return "" }
+        let monthly = recurringPayments.reduce(0) {
+            $0 + RecurringSchedule.monthlyCents(amountCents: $1.amountCents, frequency: $1.frequency)
+        }
+        return "\(recurringPayments.count) · \(MoneyFormatter.wholeDollars(cents: monthly))/mo"
     }
 
     private func amountRow(_ title: String, text: Binding<String>, field: Field) -> some View {
