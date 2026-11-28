@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# Xcode user state
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+
+# Secrets: the Claude API key lives here and must never be committed
+Secrets.xcconfig

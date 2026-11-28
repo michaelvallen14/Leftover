@@ -1,11 +1,5 @@
-//
-//  LeftoverApp.swift
-//  Leftover
-//
-//  Created by Michael Vallen Suryajaya on 28/11/2026.
-//
-
 import SwiftUI
+import SwiftData
 
 @main
 struct LeftoverApp: App {
@@ -13,5 +7,6 @@ struct LeftoverApp: App {
         WindowGroup {
             ContentView()
         }
+        .modelContainer(SharedModelContainer.shared)
     }
 }

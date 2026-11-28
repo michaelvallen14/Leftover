@@ -6,14 +6,79 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		83601F7130BAB22600D87919 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 83601F7030BAB22500D87919 /* WidgetKit.framework */; };
+		83601F7330BAB22600D87919 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 83601F7230BAB22600D87919 /* SwiftUI.framework */; };
+		83601F8430BAB22800D87919 /* Leftover WidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 83601F6E30BAB22500D87919 /* Leftover WidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		83601F8230BAB22800D87919 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 83601F5430BAB1F000D87919 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 83601F6D30BAB22500D87919;
+			remoteInfo = "Leftover WidgetExtension";
+		};
+		83601F9430BAB3E500D87919 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 83601F5430BAB1F000D87919 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 83601F5B30BAB1F000D87919;
+			remoteInfo = Leftover;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		83601F8930BAB22800D87919 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				83601F8430BAB22800D87919 /* Leftover WidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		83601F5C30BAB1F000D87919 /* Leftover.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Leftover.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		83601F6E30BAB22500D87919 /* Leftover WidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Leftover WidgetExtension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		83601F7030BAB22500D87919 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		83601F7230BAB22600D87919 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		83601F8B30BAB2B700D87919 /* Leftover WidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Leftover WidgetExtension.entitlements"; sourceTree = "<group>"; };
+		83601F9030BAB3E500D87919 /* LeftoverTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LeftoverTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		83601F8530BAB22800D87919 /* Exceptions for "Leftover Widget" folder in "Leftover WidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 83601F6D30BAB22500D87919 /* Leftover WidgetExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		83601F5E30BAB1F000D87919 /* Leftover */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Leftover;
+			sourceTree = "<group>";
+		};
+		83601F7430BAB22600D87919 /* Leftover Widget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				83601F8530BAB22800D87919 /* Exceptions for "Leftover Widget" folder in "Leftover WidgetExtension" target */,
+			);
+			path = "Leftover Widget";
+			sourceTree = "<group>";
+		};
+		83601F9130BAB3E500D87919 /* LeftoverTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LeftoverTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -26,13 +91,33 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		83601F6B30BAB22500D87919 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				83601F7330BAB22600D87919 /* SwiftUI.framework in Frameworks */,
+				83601F7130BAB22600D87919 /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		83601F8D30BAB3E500D87919 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		83601F5330BAB1F000D87919 = {
 			isa = PBXGroup;
 			children = (
+				83601F8B30BAB2B700D87919 /* Leftover WidgetExtension.entitlements */,
 				83601F5E30BAB1F000D87919 /* Leftover */,
+				83601F7430BAB22600D87919 /* Leftover Widget */,
+				83601F9130BAB3E500D87919 /* LeftoverTests */,
+				83601F6F30BAB22500D87919 /* Frameworks */,
 				83601F5D30BAB1F000D87919 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,8 +126,19 @@
 			isa = PBXGroup;
 			children = (
 				83601F5C30BAB1F000D87919 /* Leftover.app */,
+				83601F6E30BAB22500D87919 /* Leftover WidgetExtension.appex */,
+				83601F9030BAB3E500D87919 /* LeftoverTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		83601F6F30BAB22500D87919 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				83601F7030BAB22500D87919 /* WidgetKit.framework */,
+				83601F7230BAB22600D87919 /* SwiftUI.framework */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -55,10 +151,12 @@
 				83601F5830BAB1F000D87919 /* Sources */,
 				83601F5930BAB1F000D87919 /* Frameworks */,
 				83601F5A30BAB1F000D87919 /* Resources */,
+				83601F8930BAB22800D87919 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				83601F8330BAB22800D87919 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				83601F5E30BAB1F000D87919 /* Leftover */,
@@ -69,6 +167,51 @@
 			productName = Leftover;
 			productReference = 83601F5C30BAB1F000D87919 /* Leftover.app */;
 			productType = "com.apple.product-type.application";
+		};
+		83601F6D30BAB22500D87919 /* Leftover WidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 83601F8630BAB22800D87919 /* Build configuration list for PBXNativeTarget "Leftover WidgetExtension" */;
+			buildPhases = (
+				83601F6A30BAB22500D87919 /* Sources */,
+				83601F6B30BAB22500D87919 /* Frameworks */,
+				83601F6C30BAB22500D87919 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				83601F7430BAB22600D87919 /* Leftover Widget */,
+			);
+			name = "Leftover WidgetExtension";
+			packageProductDependencies = (
+			);
+			productName = "Leftover WidgetExtension";
+			productReference = 83601F6E30BAB22500D87919 /* Leftover WidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		83601F8F30BAB3E500D87919 /* LeftoverTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 83601F9630BAB3E500D87919 /* Build configuration list for PBXNativeTarget "LeftoverTests" */;
+			buildPhases = (
+				83601F8C30BAB3E500D87919 /* Sources */,
+				83601F8D30BAB3E500D87919 /* Frameworks */,
+				83601F8E30BAB3E500D87919 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				83601F9530BAB3E500D87919 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				83601F9130BAB3E500D87919 /* LeftoverTests */,
+			);
+			name = LeftoverTests;
+			packageProductDependencies = (
+			);
+			productName = LeftoverTests;
+			productReference = 83601F9030BAB3E500D87919 /* LeftoverTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -82,6 +225,13 @@
 				TargetAttributes = {
 					83601F5B30BAB1F000D87919 = {
 						CreatedOnToolsVersion = 26.6;
+					};
+					83601F6D30BAB22500D87919 = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					83601F8F30BAB3E500D87919 = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = 83601F5B30BAB1F000D87919;
 					};
 				};
 			};
@@ -100,12 +250,28 @@
 			projectRoot = "";
 			targets = (
 				83601F5B30BAB1F000D87919 /* Leftover */,
+				83601F6D30BAB22500D87919 /* Leftover WidgetExtension */,
+				83601F8F30BAB3E500D87919 /* LeftoverTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		83601F5A30BAB1F000D87919 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		83601F6C30BAB22500D87919 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		83601F8E30BAB3E500D87919 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +288,34 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		83601F6A30BAB22500D87919 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		83601F8C30BAB3E500D87919 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		83601F8330BAB22800D87919 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 83601F6D30BAB22500D87919 /* Leftover WidgetExtension */;
+			targetProxy = 83601F8230BAB22800D87919 /* PBXContainerItemProxy */;
+		};
+		83601F9530BAB3E500D87919 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 83601F5B30BAB1F000D87919 /* Leftover */;
+			targetProxy = 83601F9430BAB3E500D87919 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		83601F6530BAB1F000D87919 /* Debug */ = {
@@ -178,7 +371,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -236,7 +429,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -251,6 +444,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Leftover/Leftover.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 79VXZ97V9Q;
@@ -283,6 +477,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Leftover/Leftover.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 79VXZ97V9Q;
@@ -310,6 +505,110 @@
 			};
 			name = Release;
 		};
+		83601F8730BAB22800D87919 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = "Leftover WidgetExtension.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 79VXZ97V9Q;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Leftover Widget/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Leftover Widget";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "Me.Leftover.Leftover-Widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		83601F8830BAB22800D87919 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = "Leftover WidgetExtension.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 79VXZ97V9Q;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Leftover Widget/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Leftover Widget";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "Me.Leftover.Leftover-Widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		83601F9730BAB3E500D87919 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 79VXZ97V9Q;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = Me.Leftover.LeftoverTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Leftover.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Leftover";
+			};
+			name = Debug;
+		};
+		83601F9830BAB3E500D87919 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 79VXZ97V9Q;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = Me.Leftover.LeftoverTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Leftover.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Leftover";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -327,6 +626,24 @@
 			buildConfigurations = (
 				83601F6830BAB1F000D87919 /* Debug */,
 				83601F6930BAB1F000D87919 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		83601F8630BAB22800D87919 /* Build configuration list for PBXNativeTarget "Leftover WidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				83601F8730BAB22800D87919 /* Debug */,
+				83601F8830BAB22800D87919 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		83601F9630BAB3E500D87919 /* Build configuration list for PBXNativeTarget "LeftoverTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				83601F9730BAB3E500D87919 /* Debug */,
+				83601F9830BAB3E500D87919 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

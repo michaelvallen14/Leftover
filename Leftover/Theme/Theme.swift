@@ -1,0 +1,152 @@
+import SwiftUI
+import UIKit
+
+/// The single source of truth for colours, spacing, corner radii and fonts.
+/// Views never hard-code a colour; they read from here.
+///
+/// Contrast: every text colour below was checked against both background
+/// gradient stops and the card fill, in light and dark mode. The lowest pair
+/// is 4.8:1 (coral on a card over dark green), so all pass WCAG AA (4.5:1).
+enum Theme {
+
+    // MARK: - Colours
+
+    enum Colors {
+        // Background gradient
+        static let backgroundTop = Color(light: 0xEEF6F1, dark: 0x0F2A2E)
+        static let backgroundBottom = Color(light: 0xFFFFFF, dark: 0x173B33)
+        static let backgroundGlow = Color(light: 0x8FD3B0, lightAlpha: 0.30, dark: 0x8FD3B0, darkAlpha: 0.10)
+
+        // Text
+        static let textPrimary = Color(light: 0x0F2A2E, dark: 0xFFFFFF)
+        static let textSecondary = Color(
+            light: 0x0F2A2E, lightAlpha: 0.75,
+            dark: 0xFFFFFF, darkAlpha: 0.65,
+            highContrastAlpha: 0.90
+        )
+
+        // Content cards (not Liquid Glass: a subtle translucent fill)
+        static let cardFill = Color(light: 0xFFFFFF, lightAlpha: 0.60, dark: 0xFFFFFF, darkAlpha: 0.07)
+        static let cardFillSolid = Color(light: 0xFFFFFF, dark: 0x1D3F3A)
+        static let hairline = Color(
+            light: 0x0F2A2E, lightAlpha: 0.10,
+            dark: 0xFFFFFF, darkAlpha: 0.12,
+            highContrastAlpha: 0.35
+        )
+
+        // Accents (use sparingly)
+        static let mint = Color(light: 0x1D6E4B, dark: 0x8FD3B0)
+        static let sand = Color(light: 0x6E5A3C, dark: 0xC9B79C)
+        static let coral = Color(light: 0xA8402F, dark: 0xF2A08F)
+    }
+
+    // MARK: - Spacing and shape
+
+    enum Spacing {
+        static let xs: CGFloat = 4
+        static let s: CGFloat = 8
+        static let m: CGFloat = 16
+        static let l: CGFloat = 24
+        static let xl: CGFloat = 32
+    }
+
+    enum Radius {
+        static let card: CGFloat = 24
+        static let row: CGFloat = 16
+    }
+
+    static let hairlineWidth: CGFloat = 1
+
+    // MARK: - Fonts
+
+    /// SF Pro Rounded for money figures, regular SF Pro for everything else.
+    /// All figures use monospaced digits so amounts don't jiggle.
+    enum Fonts {
+        static let hero = Font.system(.largeTitle, design: .rounded, weight: .light).monospacedDigit()
+        static let amountEntry = Font.system(size: 56, weight: .light, design: .rounded).monospacedDigit()
+        static let rowAmount = Font.system(.body, design: .rounded).monospacedDigit()
+        static let body = Font.body
+        static let secondary = Font.subheadline
+        static let sectionHeader = Font.footnote.weight(.semibold)
+    }
+}
+
+// MARK: - Background
+
+/// One static, full-screen gradient with two soft, blurred shapes for depth.
+struct AppBackground: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [Theme.Colors.backgroundTop, Theme.Colors.backgroundBottom],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            Circle()
+                .fill(Theme.Colors.backgroundGlow)
+                .frame(width: 340, height: 340)
+                .blur(radius: 100)
+                .offset(x: -140, y: -280)
+            Circle()
+                .fill(Theme.Colors.backgroundGlow)
+                .frame(width: 280, height: 280)
+                .blur(radius: 110)
+                .offset(x: 150, y: 260)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// Places the app background behind a screen.
+    func appBackground() -> some View {
+        background { AppBackground() }
+    }
+}
+
+// MARK: - Card fill
+
+/// The fill for content cards and list rows. Switches to a solid colour when
+/// Reduce Transparency is on.
+struct CardFill: View {
+    var cornerRadius: CGFloat = Theme.Radius.card
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        shape
+            .fill(reduceTransparency ? Theme.Colors.cardFillSolid : Theme.Colors.cardFill)
+            .overlay(shape.strokeBorder(Theme.Colors.hairline, lineWidth: Theme.hairlineWidth))
+    }
+}
+
+// MARK: - Dynamic colours
+
+extension Color {
+    /// A colour that adapts to light/dark mode and, optionally, Increase Contrast.
+    init(
+        light: UInt32, lightAlpha: CGFloat = 1,
+        dark: UInt32, darkAlpha: CGFloat = 1,
+        highContrastAlpha: CGFloat? = nil
+    ) {
+        self.init(uiColor: UIColor { traits in
+            let isDark = traits.userInterfaceStyle == .dark
+            let isHighContrast = traits.accessibilityContrast == .high
+            let hex = isDark ? dark : light
+            let alpha = isHighContrast ? (highContrastAlpha ?? 1) : (isDark ? darkAlpha : lightAlpha)
+            return UIColor(hex: hex, alpha: alpha)
+        })
+    }
+}
+
+private extension UIColor {
+    convenience init(hex: UInt32, alpha: CGFloat) {
+        self.init(
+            red: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: alpha
+        )
+    }
+}
