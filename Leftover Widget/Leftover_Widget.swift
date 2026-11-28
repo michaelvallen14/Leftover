@@ -195,7 +195,7 @@ struct BudgetWidget: Widget {
         StaticConfiguration(kind: kind, provider: BudgetProvider()) { entry in
             BudgetWidgetView(entry: entry)
                 .widgetURL(addTransactionURL)
-                .containerBackground(for: .widget) { AppBackground() }
+                .containerBackground(for: .widget) { AppBackground(fluted: false) }
         }
         .configurationDisplayName("Left this week")
         .description("What's left of your weekly budget, and how Sprout feels about it. Tap to add a transaction.")

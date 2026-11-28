@@ -133,6 +133,17 @@ extension Theme {
         /// The background splash gliding from one tab's spot to the next.
         static let splash = Animation.spring(duration: 0.75, bounce: 0.15)
     }
+
+    /// The ribbed glass the background is seen through (FlutedGlass.metal).
+    enum Glass {
+        /// Width of one rib, in points.
+        static let ribWidth: Float = 26
+        /// How much each rib bends the splash behind it.
+        static let strength: Float = 0.9
+        /// Brightness of each rib's lit edge. Small, so text contrast holds.
+        static let shadingLight: Float = 0.03
+        static let shadingDark: Float = 0.045
+    }
 }
 
 // MARK: - Chip
@@ -207,22 +218,31 @@ private enum SplashMemory {
 /// - it slowly drifts and changes shape while you're on the tab (cycles of
 ///   17–29 seconds, drawn at 30 fps).
 /// Both stop with Reduce Motion; the drift also stops in Low Power Mode.
+///
+/// In the app it's seen through ribbed "fluted" glass (a Metal shader, see
+/// FlutedGlass.metal), which breaks the splash into soft vertical streaks.
+/// The glass is turned off with Reduce Transparency and Increase Contrast,
+/// and in widgets, which can't run shaders.
 struct AppBackground: View {
     var splash: Splash = .standard
     var glides = false
+    var fluted = true
 
     @State private var shape: SplashShape?
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var colorScheme
 
     private var drifts: Bool { glides && !reduceMotion && !lowPower }
+    private var showsGlass: Bool { fluted && !reduceTransparency && contrast != .increased }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !drifts)) { timeline in
-            SplashField(
-                shape: shape ?? splash.shape,
-                time: drifts ? timeline.date.timeIntervalSinceReferenceDate : 0
-            )
+            GeometryReader { proxy in
+                field(at: timeline.date, size: proxy.size)
+            }
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
@@ -230,6 +250,23 @@ struct AppBackground: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
+    }
+
+    private func field(at date: Date, size: CGSize) -> some View {
+        // Small numbers keep the sine waves precise on the GPU.
+        let time = drifts ? date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600) : 0
+        return SplashField(shape: shape ?? splash.shape, time: time)
+            .layerEffect(
+                ShaderLibrary.flutedGlass(
+                    .float(Theme.Glass.ribWidth),
+                    .float(Theme.Glass.strength),
+                    .float(colorScheme == .dark ? Theme.Glass.shadingDark : Theme.Glass.shadingLight),
+                    .float(time),
+                    .float2(size)
+                ),
+                maxSampleOffset: CGSize(width: CGFloat(Theme.Glass.ribWidth), height: CGFloat(Theme.Glass.ribWidth) * 2),
+                isEnabled: showsGlass
+            )
     }
 
     @MainActor
