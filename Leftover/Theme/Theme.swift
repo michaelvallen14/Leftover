@@ -23,10 +23,10 @@ enum Theme {
         static let splash = Color(light: 0x86F9C2, dark: 0x003B5C)
 
         // Text
-        static let textPrimary = Color(light: 0x0F2A2E, dark: 0xFFFFFF)
+        static let textPrimary = Color(light: TextInk.primaryLight, dark: TextInk.primaryDark)
         static let textSecondary = Color(
-            light: 0x0F2A2E, lightAlpha: 0.75,
-            dark: 0xFFFFFF, darkAlpha: 0.65,
+            light: TextInk.primaryLight, lightAlpha: TextInk.secondaryLightAlpha,
+            dark: TextInk.primaryDark, darkAlpha: TextInk.secondaryDarkAlpha,
             highContrastAlpha: 0.90
         )
 
@@ -40,11 +40,11 @@ enum Theme {
         )
 
         // Accents (use sparingly)
-        static let mint = Color(light: 0x1D6E4B, dark: 0x8FD3B0)
+        static let mint = Color(light: TextInk.mintLight, dark: TextInk.mintDark)
         /// Background of the one-tap "accept category" chip. Mint text on it passes AA.
-        static let chipFill = Color(light: 0x1D6E4B, lightAlpha: 0.10, dark: 0x8FD3B0, darkAlpha: 0.08)
-        static let sand = Color(light: 0x6E5A3C, dark: 0xC9B79C)
-        static let coral = Color(light: 0xA8402F, dark: 0xF2A08F)
+        static let chipFill = Color(light: TextInk.mintLight, lightAlpha: 0.10, dark: TextInk.mintDark, darkAlpha: 0.08)
+        static let sand = Color(light: TextInk.sandLight, dark: TextInk.sandDark)
+        static let coral = Color(light: TextInk.coralLight, dark: TextInk.coralDark)
 
         // Budget progress bar
         static let progressTrack = Color(
@@ -53,14 +53,8 @@ enum Theme {
             highContrastAlpha: 0.35
         )
 
-        // Avatar: flat, same palette in both modes (it has its own outline)
-        static let avatarChill = Color(light: 0x8FD3B0, dark: 0x8FD3B0)
-        static let avatarAlert = Color(light: 0xD9CBB3, dark: 0xD9CBB3)
-        static let avatarStressed = Color(light: 0xC9B79C, dark: 0xC9B79C)
-        static let avatarMeltdown = Color(light: 0xF2A08F, dark: 0xF2A08F)
-        static let avatarFace = Color(light: 0x0F2A2E, dark: 0x0F2A2E)
-        static let avatarLeaf = Color(light: 0x2F8F62, dark: 0x5FBF8F)
-        static let avatarOutline = Color(light: 0x0F2A2E, lightAlpha: 0.25, dark: 0x0F2A2E, darkAlpha: 0.35)
+        // Avatar: white face lines on an aurora orb (same in both modes)
+        static let avatarLines = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
     }
 
     /// Mood-driven colours. Spending amounts stay white; only meltdown uses coral.
@@ -72,12 +66,16 @@ enum Theme {
         }
     }
 
-    static func avatarBody(for mood: AvatarMood) -> Color {
+    /// The avatar's aurora: a deep core colour (behind the face, so the white
+    /// lines stand out) and two glow colours around it. Calm cyan, violet
+    /// and blue when happy, violet when unsure, a muted grey-blue when sad,
+    /// and angry reds when the budget is blown.
+    static func avatarAurora(for mood: AvatarMood) -> (core: Color, glowA: Color, glowB: Color) {
         switch mood {
-        case .chill: Colors.avatarChill
-        case .alert: Colors.avatarAlert
-        case .stressed: Colors.avatarStressed
-        case .meltdown: Colors.avatarMeltdown
+        case .chill: (Color(hex: 0x4F6BF2), Color(hex: 0x5EE3F2), Color(hex: 0x9B7BFF))
+        case .alert: (Color(hex: 0x6A4FE0), Color(hex: 0xB38BFF), Color(hex: 0x7FB8F5))
+        case .stressed: (Color(hex: 0x3E4A86), Color(hex: 0x7F92BF), Color(hex: 0x8C84B0))
+        case .meltdown: (Color(hex: 0xB0203F), Color(hex: 0xFF5A4A), Color(hex: 0xFF9A55))
         }
     }
 
@@ -97,7 +95,7 @@ enum Theme {
     }
 
     enum Size {
-        static let avatar: CGFloat = 44
+        static let avatar: CGFloat = 56
         static let progressBarHeight: CGFloat = 6
     }
 
@@ -223,10 +221,19 @@ private enum SplashMemory {
 /// FlutedGlass.metal), which breaks the splash into soft vertical streaks.
 /// The glass is turned off with Reduce Transparency and Increase Contrast,
 /// and in widgets, which can't run shaders.
+///
+/// That's the "Leftover mint" wallpaper. Any other wallpaper chosen in
+/// Settings is drawn by `WallpaperFill` instead, and stays still.
 struct AppBackground: View {
     var splash: Splash = .standard
     var glides = false
-    var fluted = true
+    /// Widgets: no shader, and the small copy of a photo wallpaper.
+    var inWidget = false
+    /// Shows this wallpaper instead of the chosen one (the picker's tiles).
+    var wallpaperOverride: Wallpaper?
+
+    @AppStorage(WallpaperSettings.Key.wallpaper, store: AppGroup.defaults)
+    private var wallpaper: Wallpaper = .default
 
     @State private var shape: SplashShape?
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
@@ -236,9 +243,18 @@ struct AppBackground: View {
     @Environment(\.colorScheme) private var colorScheme
 
     private var drifts: Bool { glides && !reduceMotion && !lowPower }
-    private var showsGlass: Bool { fluted && !reduceTransparency && contrast != .increased }
+    private var showsGlass: Bool { !inWidget && !reduceTransparency && contrast != .increased }
 
     var body: some View {
+        let shown = wallpaperOverride ?? wallpaper
+        if shown == .mint {
+            splashBackground
+        } else {
+            WallpaperFill(wallpaper: shown, forWidget: inWidget)
+        }
+    }
+
+    private var splashBackground: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !drifts)) { timeline in
             GeometryReader { proxy in
                 field(at: timeline.date, size: proxy.size)
@@ -380,17 +396,24 @@ extension View {
 
 // MARK: - Card fill
 
-/// The fill for content cards and list rows. Switches to a solid colour when
-/// Reduce Transparency is on.
+/// The fill for content cards and list rows: Liquid Glass, or a solid
+/// colour when Reduce Transparency is on.
 struct CardFill: View {
     var cornerRadius: CGFloat = Theme.Radius.card
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        shape
-            .fill(reduceTransparency ? Theme.Colors.cardFillSolid : Theme.Colors.cardFill)
-            .overlay(shape.strokeBorder(Theme.Colors.hairline, lineWidth: Theme.hairlineWidth))
+        if reduceTransparency {
+            shape
+                .fill(Theme.Colors.cardFillSolid)
+                .overlay(shape.strokeBorder(Theme.Colors.hairline, lineWidth: Theme.hairlineWidth))
+        } else {
+            // iOS 26 Liquid Glass: blurs and bends the wallpaper behind the card.
+            shape
+                .fill(Theme.Colors.cardFill.opacity(0.5))
+                .glassEffect(.regular, in: shape)
+        }
     }
 }
 

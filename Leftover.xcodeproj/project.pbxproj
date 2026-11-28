@@ -67,9 +67,11 @@
 				Formatting/MoneyFormatter.swift,
 				Logic/AvatarMood.swift,
 				Logic/BudgetWeek.swift,
+				Logic/WallpaperWash.swift,
 				Persistence/AppGroup.swift,
 				Persistence/WidgetSnapshot.swift,
 				Theme/Theme.swift,
+				Theme/Wallpaper.swift,
 			);
 			target = 83601F6D30BAB22500D87919 /* Leftover WidgetExtension */;
 		};

@@ -1,0 +1,98 @@
+import CoreGraphics
+import Foundation
+import Testing
+@testable import Leftover
+
+struct WallpaperWashTests {
+    private typealias RGB = WallpaperWash.RGB
+
+    @Test("Contrast matches the WCAG formula: black on white is 21:1")
+    func contrastFormula() {
+        let ratio = WallpaperWash.contrast(RGB(hex: 0x000000), RGB(hex: 0xFFFFFF))
+        #expect(abs(ratio - 21) < 0.01)
+    }
+
+    @Test("A plain light background needs no wash in light mode")
+    func calmLightNeedsNothing() {
+        #expect(WallpaperWash.alpha(samples: [RGB(hex: 0xFFFFFF), RGB(hex: 0xF4F8F6)], scheme: .light) == 0)
+    }
+
+    @Test("A plain dark background needs no wash in dark mode")
+    func calmDarkNeedsNothing() {
+        #expect(WallpaperWash.alpha(samples: [RGB(hex: 0x0F2A2E), RGB(hex: 0x111111)], scheme: .dark) == 0)
+    }
+
+    @Test("A black photo in light mode gets a strong white wash")
+    func blackPhotoLightMode() {
+        let alpha = WallpaperWash.alpha(samples: [RGB(hex: 0x000000)], scheme: .light)
+        #expect(alpha > 0.6)
+        #expect(alpha <= 1)
+    }
+
+    @Test("A busier photo needs more wash than a calm one")
+    func busierNeedsMore() {
+        let calm = [RGB(hex: 0xC9D6DF), RGB(hex: 0xDCE6EC)]
+        let busy = calm + [RGB(hex: 0x203040), RGB(hex: 0xE04020)]
+        #expect(WallpaperWash.alpha(samples: busy, scheme: .light) > WallpaperWash.alpha(samples: calm, scheme: .light))
+    }
+
+    @Test("The wash it picks really gives every text colour 4.5:1 on every sample",
+          arguments: [WallpaperWash.Scheme.light, .dark])
+    func chosenWashPasses(scheme: WallpaperWash.Scheme) {
+        let samples = [0x000000, 0xFFFFFF, 0x86F9C2, 0x7A5C9E, 0xE04020, 0x808080].map(RGB.init(hex:))
+        let alpha = WallpaperWash.alpha(samples: samples, scheme: scheme)
+        let wash = WallpaperWash.washColor(for: scheme)
+        for sample in samples {
+            let background = wash.over(sample, alpha: alpha)
+            for ink in WallpaperWash.inks(for: scheme) {
+                let text = RGB(hex: ink.hex).over(background, alpha: ink.alpha)
+                #expect(WallpaperWash.contrast(text, background) >= 4.5)
+            }
+        }
+    }
+
+    @Test("No samples (no photo yet) means no wash")
+    func emptySamples() {
+        #expect(WallpaperWash.alpha(samples: [], scheme: .light) == 0)
+    }
+
+    @Test("Every preset leaves the wallpaper visible: the wash is never full",
+          arguments: [Wallpaper.fog, .dusk, .sand])
+    func presetsStayVisible(wallpaper: Wallpaper) {
+        #expect(wallpaper.presetWash(for: .light) <= 0.4)
+        #expect(wallpaper.presetWash(for: .dark) <= 0.4)
+    }
+
+    @Test("Mint and photo have no preset palette")
+    func noPalette() {
+        #expect(Wallpaper.mint.palette(for: .light) == nil)
+        #expect(Wallpaper.photo.palette(for: .dark) == nil)
+    }
+}
+
+struct WallpaperPhotoTests {
+    @Test("The sampler reads a solid image as that colour")
+    func samplerReadsColour() throws {
+        let image = try #require(Self.solidImage(red: 255, green: 0, blue: 0))
+        let samples = WallpaperSampler.samples(of: image, grid: 4)
+        #expect(samples.count == 16)
+        #expect(samples.allSatisfy { $0.red > 0.95 && $0.green < 0.05 && $0.blue < 0.05 })
+    }
+
+    @Test("Blur grows with the slider and with the image size, and is never zero")
+    func blurRadius() {
+        #expect(WallpaperPhotoStore.blurRadius(amount: 0, width: 1000) > 0)
+        #expect(WallpaperPhotoStore.blurRadius(amount: 1, width: 1000) > WallpaperPhotoStore.blurRadius(amount: 0.5, width: 1000))
+        #expect(WallpaperPhotoStore.blurRadius(amount: 0.5, width: 2000) == 2 * WallpaperPhotoStore.blurRadius(amount: 0.5, width: 1000))
+        #expect(WallpaperPhotoStore.blurRadius(amount: 5, width: 1000) == WallpaperPhotoStore.blurRadius(amount: 1, width: 1000))
+    }
+
+    private static func solidImage(red: UInt8, green: UInt8, blue: UInt8) -> CGImage? {
+        let size = 32
+        let context = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: size * 4,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        context?.setFillColor(red: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: 1)
+        context?.fill(CGRect(x: 0, y: 0, width: size, height: size))
+        return context?.makeImage()
+    }
+}

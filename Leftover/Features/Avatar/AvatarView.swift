@@ -1,97 +1,171 @@
 import SwiftUI
 import WidgetKit
 
-/// Sprout: an original, flat character (a round little coin with a leaf on
-/// top, for money that's growing). Its face and colour follow the mood.
-/// Shared with the widget target.
+/// Sprout: a soft, glowing orb of aurora light with a face drawn in clean
+/// white lines (high curved eyebrows, dot eyes and an "L" nose, no mouth).
+/// Its eyes, eyebrows and colours follow the mood. Shared with the widget target.
+///
+/// In the app it floats gently and its light slowly swirls. It stays still
+/// with Reduce Motion, in Low Power Mode and in widgets.
 ///
 /// Drawn in two layers so it still reads in the tinted and clear Home Screen
-/// styles: the body is marked accentable (it takes the tint), the face isn't.
+/// styles: the orb is marked accentable (it takes the tint), the face isn't.
 struct AvatarView: View {
     let mood: AvatarMood
     var size: CGFloat = Theme.Size.avatar
+    /// Floating and swirling. Off in widgets.
+    var animated = false
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZStack {
-            Canvas { context, canvas in drawBody(in: &context, size: canvas.width) }
-                .widgetAccentable()
-            Canvas { context, canvas in drawFace(in: &context, size: canvas.width) }
+        let moving = animated && !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { timeline in
+            let time = moving ? timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600) : 0
+            ZStack {
+                Canvas { context, canvas in drawOrb(in: &context, size: canvas.width, time: time) }
+                    .widgetAccentable()
+                Canvas { context, canvas in drawFace(in: &context, size: canvas.width) }
+            }
+            // A gentle float: up and down by 3% of its size, every 4 seconds.
+            .offset(y: size * 0.03 * sin(time * 2 * .pi / 4))
         }
         .frame(width: size, height: size)
         .accessibilityElement()
-        .accessibilityLabel("Sprout, feeling \(mood.rawValue)")
+        .accessibilityLabel("Sprout, feeling \(feeling)")
     }
 
-    private func drawBody(in context: inout GraphicsContext, size s: CGFloat) {
-        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * s, y: y * s) }
-
-        var leaf = Path()
-        leaf.move(to: p(0.50, 0.20))
-        leaf.addQuadCurve(to: p(0.70, 0.04), control: p(0.50, 0.04))
-        leaf.addQuadCurve(to: p(0.50, 0.20), control: p(0.70, 0.20))
-        context.fill(leaf, with: .color(Theme.Colors.avatarLeaf))
-
-        let body = Path(ellipseIn: CGRect(origin: p(0.10, 0.18), size: CGSize(width: 0.80 * s, height: 0.80 * s)))
-        context.fill(body, with: .color(Theme.avatarBody(for: mood)))
-        context.stroke(body, with: .color(Theme.Colors.avatarOutline), lineWidth: max(1, 0.02 * s))
+    private var feeling: String {
+        switch mood {
+        case .chill: "happy"
+        case .alert: "unsure"
+        case .stressed: "sad"
+        case .meltdown: "angry"
+        }
     }
 
+    // MARK: - Orb
+
+    /// Overlapping soft glows inside a sphere with foggy edges.
+    private func drawOrb(in context: inout GraphicsContext, size s: CGFloat, time: Double) {
+        let colors = Theme.avatarAurora(for: mood)
+        let center = CGPoint(x: 0.5 * s, y: 0.5 * s)
+        let radius = 0.40 * s
+
+        // The fog around the orb.
+        context.drawLayer { layer in
+            layer.addFilter(.blur(radius: 0.08 * s))
+            layer.fill(circle(center, radius * 1.02), with: .color(colors.glowB.opacity(0.55)))
+        }
+
+        // The orb itself: a deep core with two glows drifting around it.
+        context.drawLayer { layer in
+            layer.addFilter(.blur(radius: 0.035 * s))
+            layer.clip(to: circle(center, radius))
+            layer.fill(circle(center, radius), with: .color(colors.core))
+
+            let angle = time * 2 * .pi / 9
+            let a = CGPoint(x: center.x + cos(angle) * 0.22 * s, y: center.y + sin(angle) * 0.18 * s)
+            let b = CGPoint(x: center.x + cos(angle + .pi * 0.9) * 0.24 * s, y: center.y + sin(angle + .pi * 0.9) * 0.2 * s)
+            glow(in: &layer, at: a, radius: 0.30 * s, color: colors.glowA)
+            glow(in: &layer, at: b, radius: 0.28 * s, color: colors.glowB)
+            // A soft highlight, as if lit from the top left.
+            glow(in: &layer, at: CGPoint(x: 0.36 * s, y: 0.30 * s), radius: 0.16 * s, color: .white.opacity(0.55))
+        }
+    }
+
+    private func glow(in context: inout GraphicsContext, at point: CGPoint, radius: CGFloat, color: Color) {
+        context.fill(
+            circle(point, radius),
+            with: .radialGradient(Gradient(colors: [color, color.opacity(0)]), center: point, startRadius: 0, endRadius: radius)
+        )
+    }
+
+    private func circle(_ center: CGPoint, _ radius: CGFloat) -> Path {
+        Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+    }
+
+    // MARK: - Face
+
+    /// White vector lines with a soft glow.
     private func drawFace(in context: inout GraphicsContext, size s: CGFloat) {
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * s, y: y * s) }
-        let line = StrokeStyle(lineWidth: 0.045 * s, lineCap: .round, lineJoin: .round)
-        let face = GraphicsContext.Shading.color(Theme.Colors.avatarFace)
+        let face = facePath(p, size: s)
+        let dots = eyePath(p, size: s)
+        let style = StrokeStyle(lineWidth: max(1, 0.034 * s), lineCap: .round, lineJoin: .round)
+        let white = GraphicsContext.Shading.color(Theme.Colors.avatarLines)
 
-        // Eyes
-        for (x, side) in [(0.38, -1.0), (0.62, 1.0)] {
-            let y = 0.54
-            switch mood {
-            case .chill:
-                var eye = Path()
-                eye.move(to: p(x - 0.06, y + 0.02))
-                eye.addQuadCurve(to: p(x + 0.06, y + 0.02), control: p(x, y - 0.06))
-                context.stroke(eye, with: face, style: line)
-            case .alert, .stressed:
-                let r = 0.045
-                context.fill(Path(ellipseIn: CGRect(origin: p(x - r, y - r), size: CGSize(width: 2 * r * s, height: 2 * r * s))), with: face)
-                if mood == .stressed {
-                    var brow = Path()
-                    brow.move(to: p(x - 0.06 * side, y - 0.08))
-                    brow.addLine(to: p(x + 0.05 * side, y - 0.12))
-                    context.stroke(brow, with: face, style: line)
-                }
-            case .meltdown:
-                var cross = Path()
-                cross.move(to: p(x - 0.045, y - 0.045)); cross.addLine(to: p(x + 0.045, y + 0.045))
-                cross.move(to: p(x + 0.045, y - 0.045)); cross.addLine(to: p(x - 0.045, y + 0.045))
-                context.stroke(cross, with: face, style: line)
+        context.drawLayer { glowLayer in
+            glowLayer.addFilter(.blur(radius: 0.03 * s))
+            glowLayer.opacity = 0.8
+            glowLayer.stroke(face, with: white, style: style)
+            glowLayer.fill(dots, with: white)
+        }
+        context.stroke(face, with: white, style: style)
+        context.fill(dots, with: white)
+    }
+
+    /// Eyebrows and the "L" nose. No mouth: the brows and eyes carry the
+    /// mood (happy, unsure, sad, then angry).
+    private func facePath(_ p: (CGFloat, CGFloat) -> CGPoint, size s: CGFloat) -> Path {
+        var path = Path()
+
+        // Each brow: outer end, inner end and how much it arches (higher y = lower on the face).
+        struct Brow { let outer: CGFloat; let inner: CGFloat; let arch: CGFloat }
+        let (left, right): (Brow, Brow) = switch mood {
+        case .chill: (Brow(outer: 0.37, inner: 0.35, arch: 0.10), Brow(outer: 0.37, inner: 0.35, arch: 0.10))     // high, relaxed arches
+        case .alert: (Brow(outer: 0.38, inner: 0.37, arch: 0.06), Brow(outer: 0.31, inner: 0.35, arch: 0.12))     // one brow raised: "hmm"
+        case .stressed: (Brow(outer: 0.39, inner: 0.30, arch: 0.02), Brow(outer: 0.39, inner: 0.30, arch: 0.02))  // inner ends up: sad
+        case .meltdown: (Brow(outer: 0.29, inner: 0.40, arch: 0.0), Brow(outer: 0.29, inner: 0.40, arch: 0.0))   // inner ends down: angry
+        }
+        path.move(to: p(0.28, left.outer))
+        path.addQuadCurve(to: p(0.44, left.inner), control: p(0.35, min(left.outer, left.inner) - left.arch))
+        path.move(to: p(0.72, right.outer))
+        path.addQuadCurve(to: p(0.56, right.inner), control: p(0.65, min(right.outer, right.inner) - right.arch))
+
+        // The "L" nose: down from between the eyes, then a short foot.
+        path.move(to: p(0.50, 0.45))
+        path.addLine(to: p(0.50, 0.60))
+        path.addLine(to: p(0.56, 0.60))
+
+        // Happy: smiling eyes, upturned crescents (the other moods use dots).
+        if mood == .chill {
+            for x in [0.37, 0.63] {
+                path.move(to: p(x - 0.045, 0.49))
+                path.addQuadCurve(to: p(x + 0.045, 0.49), control: p(x, 0.43))
             }
         }
+        return path
+    }
 
-        // Mouth
-        var mouth = Path()
-        switch mood {
-        case .chill:
-            mouth.move(to: p(0.40, 0.69))
-            mouth.addQuadCurve(to: p(0.60, 0.69), control: p(0.50, 0.80))
-            context.stroke(mouth, with: face, style: line)
-        case .alert:
-            mouth.move(to: p(0.43, 0.72))
-            mouth.addLine(to: p(0.57, 0.72))
-            context.stroke(mouth, with: face, style: line)
-        case .stressed:
-            mouth.move(to: p(0.40, 0.73))
-            mouth.addQuadCurve(to: p(0.50, 0.72), control: p(0.45, 0.68))
-            mouth.addQuadCurve(to: p(0.60, 0.72), control: p(0.55, 0.77))
-            context.stroke(mouth, with: face, style: line)
-        case .meltdown:
-            context.fill(Path(ellipseIn: CGRect(origin: p(0.44, 0.66), size: CGSize(width: 0.12 * s, height: 0.13 * s))), with: face)
+    /// Dot eyes. Happy draws crescents instead (in `facePath`), sad adds a
+    /// tear, angry narrows them to short slits.
+    private func eyePath(_ p: (CGFloat, CGFloat) -> CGPoint, size s: CGFloat) -> Path {
+        var path = Path()
+        for x in [0.37, 0.63] where mood != .chill {
+            let c = p(x, 0.47)
+            if mood == .meltdown {
+                path.addRoundedRect(in: CGRect(x: c.x - 0.04 * s, y: c.y - 0.014 * s, width: 0.08 * s, height: 0.028 * s),
+                                    cornerSize: CGSize(width: 0.014 * s, height: 0.014 * s))
+            } else {
+                let r = 0.03 * s
+                path.addEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
+            }
         }
+        if mood == .stressed {
+            // A tear under the left eye.
+            let top = p(0.35, 0.53)
+            path.move(to: top)
+            path.addQuadCurve(to: p(0.35, 0.61), control: p(0.31, 0.59))
+            path.addQuadCurve(to: top, control: p(0.39, 0.59))
+        }
+        return path
     }
 }
 
 #Preview {
     HStack(spacing: 24) {
-        ForEach(AvatarMood.allCases, id: \.self) { AvatarView(mood: $0, size: 72) }
+        ForEach(AvatarMood.allCases, id: \.self) { AvatarView(mood: $0, size: 96, animated: true) }
     }
     .padding()
     .appBackground()

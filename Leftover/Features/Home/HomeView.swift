@@ -64,7 +64,7 @@ struct HomeView: View {
 
     private func avatarRow(_ mood: AvatarMood) -> some View {
         HStack(spacing: Theme.Spacing.s) {
-            AvatarView(mood: mood)
+            AvatarView(mood: mood, animated: true)
                 .id(mood)
                 .transition(.opacity)
             Text(caption)

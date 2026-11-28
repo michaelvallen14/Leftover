@@ -36,7 +36,8 @@ I use it every day. It's also a small end-to-end data pipeline: raw, messy input
 | **Who owes me** | Mark any payment as "paid for a group", split it evenly or by amount, and only your share counts. Each person's total shows what it's for, with undo |
 | **"Split it?" reminder** | Optional notification after a big tap at food, entertainment or a new place, with a Split button. Off by default |
 | **Recurring payments** | Rent, wifi and subscriptions log themselves when due, catching up missed ones, never twice |
-| **Sprout** | An original avatar with four moods (chill → meltdown) and rotating captions, based on how much of the budget is used |
+| **Sprout** | An original avatar, a glowing aurora orb with a line-drawn face. It goes happy → unsure → sad → angry, changing colour as the weekly budget runs out, with rotating captions |
+| **Wallpapers** | Four built-in wallpapers or your own photo, behind Liquid Glass cards. Photos are blurred on device, and the app dims each wallpaper just enough to keep all text at WCAG AA |
 | **Widgets** | Home Screen (small, medium) and Lock Screen widgets, with tinted and clear styles supported. Tap to add a transaction |
 
 ---
@@ -105,13 +106,15 @@ Tested on real Revolut and CommBank screenshots, and every transfer was read cor
 
 ## Tech stack
 
-- **Swift, SwiftUI, SwiftData**: iOS 26, with Liquid Glass on navigation and controls only
+- **Swift, SwiftUI, SwiftData**: iOS 26, with Liquid Glass on navigation, controls and cards
 - **App Intents**: background actions for Shortcuts, plus App Shortcuts phrases for Siri
 - **WidgetKit**: Home Screen and Lock Screen widgets reading shared App Group data
 - **Vision**: on-device text recognition
 - **UserNotifications**: the optional "Split it?" reminder with an action button
 - **Claude API** (`claude-opus-5-5`): structured outputs for categorisation and the screenshot fallback
-- **Swift Testing**: 112 unit tests
+- **Swift Testing**: 123 unit tests
+- **Metal**: a small shader for the fluted-glass look on the mint wallpaper
+- **Core Image**: blurring a wallpaper photo once, on device
 - **No dependencies.** No third-party packages and no backend.
 
 ### Engineering choices
@@ -122,7 +125,8 @@ Tested on real Revolut and CommBank screenshots, and every transfer was read cor
   - weeks run Monday 00:00 to Sunday in your time zone, including Sunday 23:59:59 and the daylight-saving week,
   - monthly payments on the 31st, and leap years,
   - Revolut dates that cross a year boundary.
-- **One Theme file** holds every colour, spacing value, radius and font. Text colours were checked against WCAG AA in light and dark mode (all at 4.8:1 or better), and the app responds to Reduce Transparency, Increase Contrast and Dynamic Type.
+- **One Theme file** holds every colour, spacing value, radius and font. Text colours were checked against WCAG AA in light and dark mode, and the app responds to Reduce Transparency, Increase Contrast and Dynamic Type.
+- **Readable on any wallpaper.** A photo is sampled as a 24 × 24 grid of colours, and `WallpaperWash` picks the lightest white (or black) wash that gives every text colour at least 4.5:1 on every sample. A calm photo is barely dimmed; a busy one gets more.
 
 ```
 Leftover/

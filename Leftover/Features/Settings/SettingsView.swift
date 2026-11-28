@@ -9,6 +9,9 @@ struct SettingsView: View {
     @AppStorage(AppSettings.Key.splitThresholdCents, store: AppSettings.store)
     private var splitThresholdCents = AppSettings.defaultSplitThresholdCents
 
+    @AppStorage(WallpaperSettings.Key.wallpaper, store: AppGroup.defaults)
+    private var wallpaper: Wallpaper = .default
+
     @Query private var recurringPayments: [RecurringPayment]
 
     @State private var budgetText = ""
@@ -31,6 +34,21 @@ struct SettingsView: View {
                             Spacer()
                             Text(recurringSummary)
                                 .font(Theme.Fonts.body.monospacedDigit())
+                                .foregroundStyle(Theme.Colors.textSecondary)
+                        }
+                    }
+                }
+                .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+
+                Section {
+                    NavigationLink {
+                        WallpaperSettingsView()
+                    } label: {
+                        HStack {
+                            Text("Wallpaper")
+                                .foregroundStyle(Theme.Colors.textPrimary)
+                            Spacer()
+                            Text(wallpaper.displayName)
                                 .foregroundStyle(Theme.Colors.textSecondary)
                         }
                     }
