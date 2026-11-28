@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 
@@ -198,21 +199,37 @@ private enum SplashMemory {
 }
 
 /// A full-screen gradient with one soft splash, drawn as a MeshGradient
-/// (smooth on the GPU, no blur). On tabs, the splash glides in from where
-/// the previous tab's splash was, so switching tabs looks like one splash
-/// moving around the app. With Reduce Motion it simply appears in place.
+/// (smooth on the GPU, no blur).
+///
+/// On tabs the splash is alive:
+/// - it glides in from where the previous tab's splash was, so switching
+///   tabs looks like one splash moving around the app, and
+/// - it slowly drifts and changes shape while you're on the tab (cycles of
+///   17–29 seconds, drawn at 30 fps).
+/// Both stop with Reduce Motion; the drift also stops in Low Power Mode.
 struct AppBackground: View {
     var splash: Splash = .standard
     var glides = false
 
     @State private var shape: SplashShape?
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var drifts: Bool { glides && !reduceMotion && !lowPower }
+
     var body: some View {
-        SplashField(shape: shape ?? splash.shape)
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-            .onAppear(perform: glideIn)
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !drifts)) { timeline in
+            SplashField(
+                shape: shape ?? splash.shape,
+                time: drifts ? timeline.date.timeIntervalSinceReferenceDate : 0
+            )
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+        .onAppear(perform: glideIn)
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
+            lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
     }
 
     @MainActor
@@ -235,6 +252,8 @@ struct AppBackground: View {
 /// frame and the mesh colours are recomputed (49 points, cheap).
 private struct SplashField: View, Animatable {
     var shape: SplashShape
+    /// Seconds, for the slow drift. 0 = still.
+    var time: Double = 0
 
     var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> {
         get { AnimatablePair(AnimatablePair(shape.x, shape.y), AnimatablePair(shape.radius, shape.rotation)) }
@@ -284,7 +303,22 @@ private struct SplashField: View, Animatable {
 
     /// 0 (no splash) to `peak`: two soft lobes, an ellipse plus a smaller
     /// round one beside it, so the splash reads as an organic shape.
+    /// The resting shape plus a slow, gentle wobble. Each part has its own
+    /// period so the movement never visibly repeats.
+    private var drifted: SplashShape {
+        guard time != 0 else { return shape }
+        func wave(_ period: Double, _ phase: Double) -> Double { sin(time * 2 * .pi / period + phase) }
+        return SplashShape(
+            x: shape.x + 0.035 * wave(17, 0),
+            y: shape.y + 0.030 * wave(23, 1.3),
+            radius: shape.radius * (1 + 0.07 * wave(19, 2.1)),
+            rotation: shape.rotation + 0.18 * wave(29, 0.7)
+        )
+    }
+
     private func intensity(x: Double, y: Double, aspect: Double) -> Double {
+        let shape = drifted
+        let lobeWobble = time == 0 ? 0 : 0.05 * sin(time * 2 * .pi / 13)
         // Work in width units so the shape isn't stretched on a tall screen.
         let dx = x - shape.x, dy = (y - shape.y) * aspect
         let cosR = cos(shape.rotation), sinR = sin(shape.rotation)
@@ -292,7 +326,7 @@ private struct SplashField: View, Animatable {
         let v = (-dx * sinR + dy * cosR) / (shape.radius * 0.62)
         let main = exp(-1.2 * (u * u + v * v))
 
-        let lx = (dx - 0.18 * shape.radius * cosR) / (shape.radius * 0.7)
+        let lx = (dx - (0.18 + lobeWobble) * shape.radius * cosR) / (shape.radius * 0.7)
         let ly = (dy + 0.12 * shape.radius) / (shape.radius * 0.7)
         let lobe = 0.85 * exp(-1.2 * (lx * lx + ly * ly))
 
