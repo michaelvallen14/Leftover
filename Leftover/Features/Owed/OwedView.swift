@@ -27,7 +27,7 @@ struct OwedView: View {
                             Section {
                                 ForEach(owed) { person in
                                     owedRow(person)
-                                        .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+                                        .capsuleRow()
                                 }
                             } header: {
                                 sectionHeader("Total \(MoneyFormatter.string(cents: OwedCalculator.grandTotal(owed)))")
@@ -38,14 +38,14 @@ struct OwedView: View {
                             Section {
                                 ForEach(paidBack) { payback in
                                     paidBackRow(payback)
-                                        .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+                                        .capsuleRow()
                                 }
                             } header: {
                                 sectionHeader("Paid back")
                             }
                         }
                     }
-                    .scrollContentBackground(.hidden)
+                    .capsuleList()
                     .transition(.opacity)
                 }
             }
@@ -60,16 +60,17 @@ struct OwedView: View {
     ///   Padel Club   $30.00
     ///   Grill'd      $25.00
     private func owedRow(_ person: PersonOwed) -> some View {
-        HStack(alignment: .top, spacing: Theme.Spacing.m) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        HStack(alignment: .top, spacing: Theme.Spacing.m - 4) {
+            RowBadge(content: .person(person.name))
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 HStack {
                     Text(person.name)
-                        .font(Theme.Fonts.body)
+                        .font(Theme.Fonts.rowTitle)
                         .foregroundStyle(Theme.Colors.textPrimary)
                         .lineLimit(1)
                     Spacer(minLength: Theme.Spacing.s)
                     Text(MoneyFormatter.string(cents: person.totalCents))
-                        .font(Theme.Fonts.rowAmount)
+                        .font(Theme.Fonts.rowAmountStrong)
                         .foregroundStyle(Theme.Colors.textPrimary)
                         .contentTransition(.numericText())
                 }
@@ -81,10 +82,11 @@ struct OwedView: View {
                         Text(MoneyFormatter.string(cents: item.amountCents))
                             .monospacedDigit()
                     }
-                    .font(Theme.Fonts.secondary)
+                    .font(Theme.Fonts.rowDetail)
                     .foregroundStyle(Theme.Colors.textSecondary)
                 }
             }
+            .padding(.top, Theme.Spacing.s + 2)
             .accessibilityElement(children: .combine)
             Button {
                 withAnimation(Theme.Motion.standard) {
@@ -94,25 +96,26 @@ struct OwedView: View {
                 ChipLabel(title: "Paid", systemImage: "checkmark")
             }
             .buttonStyle(.borderless)
+            .padding(.top, Theme.Spacing.s)
             .accessibilityLabel("Mark \(person.name) as paid back")
         }
-        .padding(.vertical, Theme.Spacing.xs)
     }
 
     private func paidBackRow(_ payback: PaidBack) -> some View {
-        HStack(spacing: Theme.Spacing.m) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+        HStack(spacing: Theme.Spacing.m - 4) {
+            RowBadge(content: .person(payback.name))
+            VStack(alignment: .leading, spacing: 2) {
                 Text(payback.name)
-                    .font(Theme.Fonts.body)
+                    .font(Theme.Fonts.rowTitle)
                     .foregroundStyle(Theme.Colors.textPrimary)
                     .lineLimit(1)
                 Text(payback.paidAt.formatted(.relative(presentation: .named)).capitalizedFirst)
-                    .font(Theme.Fonts.secondary)
+                    .font(Theme.Fonts.rowDetail)
                     .foregroundStyle(Theme.Colors.textSecondary)
             }
             Spacer(minLength: Theme.Spacing.s)
             Text(MoneyFormatter.string(cents: payback.totalCents))
-                .font(Theme.Fonts.rowAmount)
+                .font(Theme.Fonts.rowAmountStrong)
                 .foregroundStyle(Theme.Colors.textSecondary)
             Button {
                 withAnimation(Theme.Motion.standard) {
@@ -124,12 +127,12 @@ struct OwedView: View {
             .buttonStyle(.borderless)
             .accessibilityLabel("Undo, \(payback.name) still owes you")
         }
-        .padding(.vertical, Theme.Spacing.xs)
     }
 
     private func sectionHeader(_ title: String) -> some View {
-        Text(title)
+        Text(title.uppercased())
             .font(Theme.Fonts.sectionHeader)
+            .tracking(0.8)
             .foregroundStyle(Theme.Colors.textSecondary)
             .contentTransition(.numericText())
     }

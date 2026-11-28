@@ -96,3 +96,13 @@ struct WallpaperPhotoTests {
         return context?.makeImage()
     }
 }
+
+struct RowDetailsTests {
+    @Test("Initials: first and last word, upper case", arguments: [
+        ("Rosa Okafor", "RO"), ("D MORALES", "DM"), ("sam", "S"),
+        ("Mary Jane Watson", "MW"), ("  ", "?"), ("R. Okafor", "RO"),
+    ])
+    func initials(name: String, expected: String) {
+        #expect(Initials.of(name) == expected)
+    }
+}

@@ -59,7 +59,7 @@ struct TransactionListView: View {
                 Section {
                     ForEach(grouping.toReview) { reviewRow($0) }
                 } header: {
-                    sectionHeader("To review")
+                    sectionHeader("To review · \(grouping.toReview.count)")
                 }
             }
 
@@ -67,11 +67,11 @@ struct TransactionListView: View {
                 Section {
                     ForEach(section.transactions) { row($0) }
                 } header: {
-                    sectionHeader(DayFormatter.title(for: section.day))
+                    sectionHeader("\(DayFormatter.title(for: section.day)) · \(MoneyFormatter.string(cents: section.totalCents))")
                 }
             }
         }
-        .scrollContentBackground(.hidden)
+        .capsuleList()
     }
 
     private func row(_ transaction: Transaction) -> some View {
@@ -80,7 +80,7 @@ struct TransactionListView: View {
         } label: {
             TransactionRow(transaction: transaction)
         }
-        .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+        .capsuleRow()
         .swipeActions(edge: .leading) { splitAction(transaction) }
         .swipeActions(edge: .trailing) { deleteAction(transaction) }
     }
@@ -110,8 +110,7 @@ struct TransactionListView: View {
                 onChoose: { formMode = .edit(transaction) }
             )
         }
-        .padding(.vertical, Theme.Spacing.xs)
-        .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+        .capsuleRow()
         .swipeActions(edge: .leading) { splitAction(transaction) }
         .swipeActions(edge: .trailing) { deleteAction(transaction) }
     }
@@ -122,10 +121,13 @@ struct TransactionListView: View {
         }
     }
 
+    /// "TODAY · $82.00": small capitals above each group.
     private func sectionHeader(_ title: String) -> some View {
-        Text(title)
+        Text(title.uppercased())
             .font(Theme.Fonts.sectionHeader)
+            .tracking(0.8)
             .foregroundStyle(Theme.Colors.textSecondary)
+            .contentTransition(.numericText())
     }
 
     private var isConfirmingDelete: Binding<Bool> {

@@ -4,22 +4,22 @@ struct TransactionRow: View {
     let transaction: Transaction
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+        HStack(spacing: Theme.Spacing.m - 4) {
+            RowBadge(content: transaction.badge)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(transaction.merchant)
-                    .font(Theme.Fonts.body)
+                    .font(Theme.Fonts.rowTitle)
                     .foregroundStyle(Theme.Colors.textPrimary)
                     .lineLimit(1)
                 Text(subtitle)
-                    .font(Theme.Fonts.secondary)
+                    .font(Theme.Fonts.rowDetail)
                     .foregroundStyle(Theme.Colors.textSecondary)
             }
             Spacer(minLength: Theme.Spacing.s)
             Text(MoneyFormatter.string(cents: transaction.amountCents))
-                .font(Theme.Fonts.rowAmount)
+                .font(Theme.Fonts.rowAmountStrong)
                 .foregroundStyle(Theme.Colors.textPrimary)
         }
-        .padding(.vertical, Theme.Spacing.xs)
         .accessibilityElement(children: .combine)
     }
 
@@ -29,7 +29,7 @@ struct TransactionRow: View {
         let detail = transaction.needsReview ? sourceLabel : (transaction.category?.displayName ?? sourceLabel)
         let split = transaction.splits.isEmpty
             ? ""
-            : " · Your share \(MoneyFormatter.string(cents: transaction.myShareCents))"
+            : " · your share \(MoneyFormatter.string(cents: transaction.myShareCents))"
         return "\(time) · \(detail)\(split)"
     }
 

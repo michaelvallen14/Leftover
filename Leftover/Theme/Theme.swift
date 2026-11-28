@@ -46,6 +46,10 @@ enum Theme {
         static let sand = Color(light: TextInk.sandLight, dark: TextInk.sandDark)
         static let coral = Color(light: TextInk.coralLight, dark: TextInk.coralDark)
 
+        // Row badges without a category. White on both passes 4.5:1.
+        static let badgePerson = Color(hex: 0x3E5568)
+        static let badgeUncategorised = Color(hex: 0x5F6B73)
+
         // Budget progress bar
         static let progressTrack = Color(
             light: 0x0F2A2E, lightAlpha: 0.10,
@@ -117,6 +121,10 @@ enum Theme {
         static let body = Font.body
         static let secondary = Font.subheadline
         static let sectionHeader = Font.footnote.weight(.semibold)
+        /// Capsule rows: name, details and amount.
+        static let rowTitle = Font.callout.weight(.semibold)
+        static let rowDetail = Font.footnote
+        static let rowAmountStrong = Font.system(.callout, design: .rounded, weight: .semibold).monospacedDigit()
     }
 }
 
@@ -156,6 +164,7 @@ struct ChipLabel: View {
         Group {
             if let systemImage {
                 Label(title, systemImage: systemImage)
+                    .labelStyle(.titleAndIcon) // always the words too, never icon only
             } else {
                 Text(title)
             }
@@ -391,6 +400,33 @@ extension View {
     /// Places the app background behind a screen. Tabs pass `glides: true`.
     func appBackground(_ splash: Splash = .standard, glides: Bool = false) -> some View {
         background { AppBackground(splash: splash, glides: glides) }
+    }
+}
+
+// MARK: - Row capsule
+
+extension Theme.Radius {
+    /// List rows are slim glass capsules: fully round on a one-line row,
+    /// softly rounded on a taller one.
+    static let capsule: CGFloat = 30
+}
+
+extension View {
+    /// Turns a List row into a floating glass capsule. The List needs
+    /// `.capsuleList()` too, for the gaps between rows.
+    func capsuleRow() -> some View {
+        self
+            .listRowBackground(CardFill(cornerRadius: Theme.Radius.capsule))
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 18))
+    }
+
+    /// Space between capsule rows, and compact gaps between sections.
+    func capsuleList() -> some View {
+        self
+            .listRowSpacing(Theme.Spacing.s)
+            .listSectionSpacing(.compact)
+            .scrollContentBackground(.hidden)
     }
 }
 

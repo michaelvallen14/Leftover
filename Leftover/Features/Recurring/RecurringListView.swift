@@ -21,7 +21,7 @@ struct RecurringListView: View {
                 List {
                     ForEach(payments) { payment in
                         Button { editing = .edit(payment) } label: { row(payment) }
-                            .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+                            .capsuleRow()
                             .swipeActions(edge: .trailing) {
                                 Button("Delete", systemImage: "trash", role: .destructive) {
                                     pendingDelete = payment
@@ -29,7 +29,7 @@ struct RecurringListView: View {
                             }
                     }
                 }
-                .scrollContentBackground(.hidden)
+                .capsuleList()
                 .transition(.opacity)
             }
         }
@@ -62,22 +62,22 @@ struct RecurringListView: View {
     }
 
     private func row(_ payment: RecurringPayment) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+        HStack(spacing: Theme.Spacing.m - 4) {
+            RowBadge(content: .category(payment.category))
+            VStack(alignment: .leading, spacing: 2) {
                 Text(payment.name)
-                    .font(Theme.Fonts.body)
+                    .font(Theme.Fonts.rowTitle)
                     .foregroundStyle(Theme.Colors.textPrimary)
                     .lineLimit(1)
                 Text("\(payment.frequency.displayName) · next \(payment.nextDueDate().formatted(.dateTime.day().month(.abbreviated)))")
-                    .font(Theme.Fonts.secondary)
+                    .font(Theme.Fonts.rowDetail)
                     .foregroundStyle(Theme.Colors.textSecondary)
             }
             Spacer(minLength: Theme.Spacing.s)
             Text(MoneyFormatter.string(cents: payment.amountCents))
-                .font(Theme.Fonts.rowAmount)
+                .font(Theme.Fonts.rowAmountStrong)
                 .foregroundStyle(Theme.Colors.textPrimary)
         }
-        .padding(.vertical, Theme.Spacing.xs)
         .accessibilityElement(children: .combine)
     }
 

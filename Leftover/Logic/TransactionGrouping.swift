@@ -6,6 +6,9 @@ struct TransactionGrouping {
         let day: Date
         let transactions: [Transaction]
         var id: Date { day }
+
+        /// What was paid that day, as shown on the rows (full amounts).
+        var totalCents: Int { transactions.reduce(0) { $0 + $1.amountCents } }
     }
 
     let toReview: [Transaction]
