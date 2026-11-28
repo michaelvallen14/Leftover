@@ -30,7 +30,7 @@ struct TransactionListView: View {
                 }
             }
             .animation(Theme.Motion.standard, value: grouping.isEmpty)
-            .appBackground(.transactions, settlesIn: true)
+            .appBackground(.transactions, glides: true)
             .navigationTitle("Transactions")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {

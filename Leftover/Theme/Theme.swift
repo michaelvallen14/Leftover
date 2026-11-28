@@ -19,8 +19,7 @@ enum Theme {
         // The per-tab splash: bright mint in light mode, deep petrol teal in
         // dark mode. Chosen so every text colour still passes AA on top of it
         // (and on cards over it), even where both shapes overlap.
-        static let splashCore = Color(light: 0x86F9C2, lightAlpha: 0.90, dark: 0x003B5C, darkAlpha: 0.85, highContrastAlpha: 0.20)
-        static let splashEdge = Color(light: 0x86F9C2, lightAlpha: 0.60, dark: 0x003B5C, darkAlpha: 0.60, highContrastAlpha: 0.20)
+        static let splash = Color(light: 0x86F9C2, dark: 0x003B5C)
 
         // Text
         static let textPrimary = Color(light: 0x0F2A2E, dark: 0xFFFFFF)
@@ -130,8 +129,8 @@ extension Theme {
     /// comfortable with Reduce Motion on.
     enum Motion {
         static let standard = Animation.smooth(duration: 0.35)
-        /// The background splash settling in when a tab appears.
-        static let splash = Animation.smooth(duration: 0.6)
+        /// The background splash gliding from one tab's spot to the next.
+        static let splash = Animation.spring(duration: 0.75, bounce: 0.15)
     }
 }
 
@@ -171,91 +170,140 @@ enum Splash: Hashable {
     /// Sheets, pushed screens and widgets.
     case standard
 
-    /// Centre of the main shape, as a fraction of the screen.
-    fileprivate var center: UnitPoint {
+    fileprivate var shape: SplashShape {
         switch self {
-        case .home: UnitPoint(x: 0.95, y: 0.78)          // behind the cards, away from the hero number
-        case .transactions: UnitPoint(x: 0.05, y: 0.08)  // top left, behind the title
-        case .owed: UnitPoint(x: 1.05, y: 0.42)          // off the right edge
-        case .settings: UnitPoint(x: 0.5, y: 1.02)       // rising from the bottom
-        case .standard: UnitPoint(x: 0.9, y: 0.02)
-        }
-    }
-
-    /// Width of the main shape, as a fraction of the screen width.
-    fileprivate var scale: CGFloat {
-        switch self {
-        case .home: 1.15
-        case .transactions: 0.95
-        case .owed: 0.9
-        case .settings: 1.3
-        case .standard: 0.8
-        }
-    }
-
-    fileprivate var rotation: Angle {
-        switch self {
-        case .home: .degrees(-25)
-        case .transactions: .degrees(30)
-        case .owed: .degrees(70)
-        case .settings: .degrees(0)
-        case .standard: .degrees(-40)
+        case .home: SplashShape(x: 0.92, y: 0.80, radius: 0.62, rotation: -0.45)          // behind the cards, away from the hero number
+        case .transactions: SplashShape(x: 0.06, y: 0.07, radius: 0.55, rotation: 0.55)   // top left, behind the title
+        case .owed: SplashShape(x: 1.02, y: 0.42, radius: 0.52, rotation: 1.2)            // off the right edge
+        case .settings: SplashShape(x: 0.50, y: 1.02, radius: 0.70, rotation: 0)          // rising from the bottom
+        case .standard: SplashShape(x: 0.90, y: 0.02, radius: 0.45, rotation: -0.7)
         }
     }
 }
 
-/// A static, full-screen gradient with one soft splash for depth.
-/// On tabs, the splash fades and settles in each time the tab appears, so
-/// switching tabs feels like a soft crossfade (a fade only with Reduce Motion).
+/// The splash as numbers SwiftUI can animate smoothly: centre (fraction of
+/// the screen), size (fraction of the width) and rotation (radians).
+private struct SplashShape: Equatable {
+    var x: Double
+    var y: Double
+    var radius: Double
+    var rotation: Double
+}
+
+/// Remembers where the last tab's splash was, so the next tab can start
+/// there and glide to its own spot.
+@MainActor
+private enum SplashMemory {
+    static var last: SplashShape = Splash.home.shape
+}
+
+/// A full-screen gradient with one soft splash, drawn as a MeshGradient
+/// (smooth on the GPU, no blur). On tabs, the splash glides in from where
+/// the previous tab's splash was, so switching tabs looks like one splash
+/// moving around the app. With Reduce Motion it simply appears in place.
 struct AppBackground: View {
     var splash: Splash = .standard
-    var settlesIn = false
+    var glides = false
 
-    @State private var isSettled = false
+    @State private var shape: SplashShape?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var showsSplash: Bool { !settlesIn || isSettled }
+    var body: some View {
+        SplashField(shape: shape ?? splash.shape)
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
+            .onAppear(perform: glideIn)
+    }
+
+    @MainActor
+    private func glideIn() {
+        guard glides, !reduceMotion else { return }
+        // Start where the previous tab's splash was, without animating...
+        var jump = SwiftUI.Transaction()
+        jump.disablesAnimations = true
+        withTransaction(jump) { shape = SplashMemory.last }
+        SplashMemory.last = splash.shape
+        // ...then glide to this tab's spot from the next frame.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(16))
+            withAnimation(Theme.Motion.splash) { shape = splash.shape }
+        }
+    }
+}
+
+/// Draws the splash. Animatable, so SwiftUI interpolates the shape every
+/// frame and the mesh colours are recomputed (49 points, cheap).
+private struct SplashField: View, Animatable {
+    var shape: SplashShape
+
+    var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> {
+        get { AnimatablePair(AnimatablePair(shape.x, shape.y), AnimatablePair(shape.radius, shape.rotation)) }
+        set {
+            shape = SplashShape(x: newValue.first.first, y: newValue.first.second,
+                                radius: newValue.second.first, rotation: newValue.second.second)
+        }
+    }
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private static let size = 7 // 7 x 7 mesh points
+
+    /// How strong the splash is at its centre. Chosen so every text colour
+    /// still passes WCAG AA on top of it, and on cards over it.
+    private var peak: Double {
+        if contrast == .increased { return 0.2 }
+        return colorScheme == .dark ? 0.85 : 0.9
+    }
 
     var body: some View {
         GeometryReader { proxy in
-            let width = proxy.size.width * splash.scale
-            ZStack {
-                LinearGradient(
-                    colors: [Theme.Colors.backgroundTop, Theme.Colors.backgroundBottom],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                ZStack {
-                    // Two overlapping blurred ellipses read as one organic shape.
-                    Ellipse()
-                        .fill(Theme.Colors.splashCore)
-                        .frame(width: width, height: width * 0.62)
-                    Ellipse()
-                        .fill(Theme.Colors.splashEdge)
-                        .frame(width: width * 0.7, height: width * 0.7)
-                        .offset(x: width * 0.18, y: -width * 0.12)
-                }
-                .rotationEffect(splash.rotation)
-                .blur(radius: width * 0.16)
-                .scaleEffect(showsSplash || reduceMotion ? 1 : 0.85)
-                .opacity(showsSplash ? 1 : 0)
-                .position(x: proxy.size.width * splash.center.x, y: proxy.size.height * splash.center.y)
-            }
+            let aspect = proxy.size.height / max(proxy.size.width, 1)
+            MeshGradient(
+                width: Self.size,
+                height: Self.size,
+                points: Self.points,
+                colors: colors(aspect: aspect)
+            )
         }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
-        .onAppear {
-            guard settlesIn else { return }
-            withAnimation(Theme.Motion.splash) { isSettled = true }
+    }
+
+    private static let points: [SIMD2<Float>] = (0..<size).flatMap { row in
+        (0..<size).map { column in
+            SIMD2(Float(column) / Float(size - 1), Float(row) / Float(size - 1))
         }
-        .onDisappear { if settlesIn { isSettled = false } }
+    }
+
+    private func colors(aspect: Double) -> [Color] {
+        Self.points.map { point in
+            let x = Double(point.x), y = Double(point.y)
+            let background = Theme.Colors.backgroundTop.mix(with: Theme.Colors.backgroundBottom, by: y)
+            return background.mix(with: Theme.Colors.splash, by: intensity(x: x, y: y, aspect: aspect))
+        }
+    }
+
+    /// 0 (no splash) to `peak`: two soft lobes, an ellipse plus a smaller
+    /// round one beside it, so the splash reads as an organic shape.
+    private func intensity(x: Double, y: Double, aspect: Double) -> Double {
+        // Work in width units so the shape isn't stretched on a tall screen.
+        let dx = x - shape.x, dy = (y - shape.y) * aspect
+        let cosR = cos(shape.rotation), sinR = sin(shape.rotation)
+        let u = (dx * cosR + dy * sinR) / shape.radius
+        let v = (-dx * sinR + dy * cosR) / (shape.radius * 0.62)
+        let main = exp(-1.2 * (u * u + v * v))
+
+        let lx = (dx - 0.18 * shape.radius * cosR) / (shape.radius * 0.7)
+        let ly = (dy + 0.12 * shape.radius) / (shape.radius * 0.7)
+        let lobe = 0.85 * exp(-1.2 * (lx * lx + ly * ly))
+
+        return peak * min(1, max(main, lobe))
     }
 }
 
 extension View {
-    /// Places the app background behind a screen.
-    func appBackground(_ splash: Splash = .standard, settlesIn: Bool = false) -> some View {
-        background { AppBackground(splash: splash, settlesIn: settlesIn) }
+    /// Places the app background behind a screen. Tabs pass `glides: true`.
+    func appBackground(_ splash: Splash = .standard, glides: Bool = false) -> some View {
+        background { AppBackground(splash: splash, glides: glides) }
     }
 }
 

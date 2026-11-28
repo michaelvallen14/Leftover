@@ -71,7 +71,7 @@ struct SettingsView: View {
             }
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
-            .appBackground(.settings, settlesIn: true)
+            .appBackground(.settings, glides: true)
             .navigationTitle("Settings")
             .animation(Theme.Motion.standard, value: splitRemindersEnabled)
             .animation(Theme.Motion.standard, value: permissionDenied)

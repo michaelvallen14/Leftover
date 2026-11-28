@@ -3,9 +3,9 @@ import UserNotifications
 
 /// The "Split it?" local notification sent after a big Apple Pay tap.
 enum SplitNotifications {
-    static let categoryID = "SPLIT_PROMPT"
-    static let splitActionID = "SPLIT"
-    static let transactionIDKey = "transactionID"
+    nonisolated static let categoryID = "SPLIT_PROMPT"
+    nonisolated static let splitActionID = "SPLIT"
+    nonisolated static let transactionIDKey = "transactionID"
 
     /// Registers the notification's "Split" button. Needs no permission.
     static func registerCategory() {
