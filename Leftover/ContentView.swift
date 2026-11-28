@@ -34,6 +34,11 @@ struct ContentView: View {
         .sheet(isPresented: $router.isAddingTransaction) {
             TransactionFormView(mode: .add)
         }
+        .fullScreenCover(isPresented: $router.isShowingOnboarding) {
+            OnboardingView()
+                .environment(\.categoryCatalog, CategoryCatalog(customCategories))
+        }
+        .onAppear(perform: showOnboardingIfNew)
         .onOpenURL { router.handle($0) }
         .task(id: scenePhase) {
             // Keep the widgets current whenever the app opens or goes away.
@@ -42,6 +47,17 @@ struct ContentView: View {
             _ = try? RecurringRunner(context: context).addDuePayments()
             WidgetSnapshotWriter.refresh(context: context)
             await refreshCategorySuggestions()
+        }
+    }
+
+    /// New users see the setup once. Existing users (anything saved) don't.
+    private func showOnboardingIfNew() {
+        let completed = AppSettings.store.bool(forKey: AppSettings.Key.hasCompletedOnboarding)
+        let count = (try? context.fetchCount(FetchDescriptor<Transaction>())) ?? 0
+        if OnboardingGate.shouldShow(completed: completed, transactionCount: count) {
+            router.isShowingOnboarding = true
+        } else if !completed {
+            AppSettings.store.set(true, forKey: AppSettings.Key.hasCompletedOnboarding)
         }
     }
 

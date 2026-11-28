@@ -63,6 +63,8 @@ struct SettingsView: View {
                         ApplePaySetupGuideView()
                     }
                     .foregroundStyle(Theme.Colors.textPrimary)
+                    Button("Run setup again") { AppRouter.shared.isShowingOnboarding = true }
+                        .foregroundStyle(Theme.Colors.textPrimary)
                     Toggle("“Split it?” reminder", isOn: reminderToggle)
                         .tint(Theme.Colors.mint)
                         .foregroundStyle(Theme.Colors.textPrimary)

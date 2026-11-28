@@ -19,6 +19,8 @@ final class AppRouter {
     var selectedTab: Tab = .home
     var splitRequest: SplitRequest?
     var isAddingTransaction = false
+    /// The first-launch setup, also reopened from Settings.
+    var isShowingOnboarding = false
 
     func openSplit(for transactionID: UUID) {
         splitRequest = SplitRequest(transactionID: transactionID)

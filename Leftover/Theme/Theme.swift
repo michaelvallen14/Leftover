@@ -41,6 +41,9 @@ enum Theme {
 
         // Accents (use sparingly)
         static let mint = Color(light: TextInk.mintLight, dark: TextInk.mintDark)
+        /// Text on a solid mint button: white on deep mint (light mode),
+        /// dark teal on pale mint (dark mode). Both pass 4.5:1.
+        static let onMint = Color(light: 0xFFFFFF, dark: 0x0F2A2E)
         /// Background of the one-tap "accept category" chip. Mint text on it passes AA.
         static let chipFill = Color(light: TextInk.mintLight, lightAlpha: 0.10, dark: TextInk.mintDark, darkAlpha: 0.08)
         static let sand = Color(light: TextInk.sandLight, dark: TextInk.sandDark)

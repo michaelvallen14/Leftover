@@ -9,6 +9,7 @@ nonisolated enum AppSettings {
         static let lastCaption = "lastCaption" // "mood:index", per device only
         static let splitRemindersEnabled = "splitRemindersEnabled"
         static let splitThresholdCents = "splitThresholdCents"
+        static let hasCompletedOnboarding = "hasCompletedOnboarding"
     }
 
     static let defaultWeeklyBudgetCents = 85_000

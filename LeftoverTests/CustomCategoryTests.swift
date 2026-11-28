@@ -128,3 +128,18 @@ struct CategoryEditorTests {
         #expect(result == [gym.id, nil])
     }
 }
+
+struct OnboardingGateTests {
+    @Test("Only brand-new users see the setup")
+    func gate() {
+        #expect(OnboardingGate.shouldShow(completed: false, transactionCount: 0))
+        #expect(!OnboardingGate.shouldShow(completed: false, transactionCount: 12)) // existing user after an update
+        #expect(!OnboardingGate.shouldShow(completed: true, transactionCount: 0))
+    }
+
+    @Test("Daily figure is the weekly budget over 7 days, rounded down")
+    func daily() {
+        #expect(OnboardingGate.dailyCents(weeklyCents: 85_000) == 12_142)
+        #expect(OnboardingGate.dailyCents(weeklyCents: 0) == 0)
+    }
+}

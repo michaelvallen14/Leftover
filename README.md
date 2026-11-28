@@ -39,6 +39,7 @@ I use it every day. It's also a small end-to-end data pipeline: raw, messy input
 | **Recurring payments** | Rent, wifi and subscriptions log themselves when due, catching up missed ones, never twice |
 | **Sprout** | An original avatar, a glowing aurora orb with a bold line-drawn face (its "L" nose is the L in Leftover). It goes happy → unsure → sad → angry, changing colour as the weekly budget runs out, with rotating captions |
 | **Wallpapers** | Four built-in wallpapers or your own photo, behind Liquid Glass cards. Photos are blurred on device, and the app dims each wallpaper just enough to keep all text at WCAG AA |
+| **First-launch setup** | New users get a short welcome: weekly budget, the Shortcuts automations, reminders and wallpaper. Existing users skip it, and it can be replayed from Settings |
 | **Widgets** | Home Screen (small, medium) and Lock Screen widgets, with tinted and clear styles supported. Tap to add a transaction |
 
 ---
@@ -113,7 +114,7 @@ Tested on real Revolut and CommBank screenshots, and every transfer was read cor
 - **Vision**: on-device text recognition
 - **UserNotifications**: the optional "Split it?" reminder with an action button
 - **Claude API** (`claude-opus-5-5`): structured outputs for categorisation and the screenshot fallback
-- **Swift Testing**: 123 unit tests
+- **Swift Testing**: 149 unit tests
 - **Metal**: a small shader for the fluted-glass look on the mint wallpaper
 - **Core Image**: blurring a wallpaper photo once, on device
 - **No dependencies.** No third-party packages and no backend.
