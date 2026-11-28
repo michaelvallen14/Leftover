@@ -1,8 +1,8 @@
 import SwiftUI
 import WidgetKit
 
-/// Sprout: a soft, glowing orb of aurora light with a face drawn in clean
-/// white lines (high curved eyebrows, dot eyes and an "L" nose, no mouth).
+/// Sprout: a soft, glowing orb of aurora light with a face drawn in bold
+/// white lines (short rounded brows, pill eyes and an "L" nose, no mouth).
 /// Its eyes, eyebrows and colours follow the mood. Shared with the widget target.
 ///
 /// In the app it floats gently and its light slowly swirls. It stays still
@@ -87,83 +87,84 @@ struct AvatarView: View {
 
     // MARK: - Face
 
-    /// White vector lines with a soft glow.
+    /// White lines with a soft glow: bold, rounded brows, tall pill eyes and
+    /// the "L" nose (the L in Leftover).
     private func drawFace(in context: inout GraphicsContext, size s: CGFloat, eyesOpen: Double) {
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * s, y: y * s) }
-        let face = facePath(p, size: s, eyesOpen: eyesOpen)
-        let dots = eyePath(p, size: s, eyesOpen: eyesOpen)
-        let style = StrokeStyle(lineWidth: max(1, 0.034 * s), lineCap: .round, lineJoin: .round)
+        let parts: [(Path, StrokeStyle)] = [
+            (browsPath(p), stroke(0.058 * s)),
+            (eyesPath(p, eyesOpen: eyesOpen), stroke(0.05 * s)),
+            (nosePath(p), stroke(0.034 * s)),
+        ]
+        let tear = tearPath(p)
         let white = GraphicsContext.Shading.color(Theme.Colors.avatarLines)
 
         context.drawLayer { glowLayer in
             glowLayer.addFilter(.blur(radius: 0.03 * s))
             glowLayer.opacity = 0.8
-            glowLayer.stroke(face, with: white, style: style)
-            glowLayer.fill(dots, with: white)
+            for (path, style) in parts { glowLayer.stroke(path, with: white, style: style) }
+            glowLayer.fill(tear, with: white)
         }
-        context.stroke(face, with: white, style: style)
-        context.fill(dots, with: white)
+        for (path, style) in parts { context.stroke(path, with: white, style: style) }
+        context.fill(tear, with: white)
     }
 
-    /// Eyebrows and the "L" nose. No mouth: the brows and eyes carry the
-    /// mood (happy, unsure, sad, then angry).
-    private func facePath(_ p: (CGFloat, CGFloat) -> CGPoint, size s: CGFloat, eyesOpen: Double) -> Path {
-        var path = Path()
+    private func stroke(_ width: CGFloat) -> StrokeStyle {
+        StrokeStyle(lineWidth: max(1, width), lineCap: .round, lineJoin: .round)
+    }
 
-        // Each brow: outer end, inner end and how much it arches (higher y = lower on the face).
-        struct Brow { let outer: CGFloat; let inner: CGFloat; let arch: CGFloat }
-        let (left, right): (Brow, Brow) = switch mood {
-        case .chill: (Brow(outer: 0.37, inner: 0.35, arch: 0.10), Brow(outer: 0.37, inner: 0.35, arch: 0.10))     // high, relaxed arches
-        case .alert: (Brow(outer: 0.38, inner: 0.37, arch: 0.06), Brow(outer: 0.31, inner: 0.35, arch: 0.12))     // one brow raised: "hmm"
-        case .stressed: (Brow(outer: 0.39, inner: 0.30, arch: 0.02), Brow(outer: 0.39, inner: 0.30, arch: 0.02))  // inner ends up: sad
-        case .meltdown: (Brow(outer: 0.29, inner: 0.40, arch: 0.0), Brow(outer: 0.29, inner: 0.40, arch: 0.0))   // inner ends down: angry
+    /// Short, thick brows. Their angle carries most of the mood.
+    private func browsPath(_ p: (CGFloat, CGFloat) -> CGPoint) -> Path {
+        // (outer y, inner y) for each brow; higher y = lower on the face.
+        let (left, right): ((CGFloat, CGFloat), (CGFloat, CGFloat)) = switch mood {
+        case .chill: ((0.35, 0.33), (0.35, 0.33))       // level and lifted: relaxed
+        case .alert: ((0.36, 0.36), (0.29, 0.32))       // one brow raised: "hmm"
+        case .stressed: ((0.36, 0.30), (0.36, 0.30))    // inner ends up: sad
+        case .meltdown: ((0.30, 0.37), (0.30, 0.37))    // inner ends down: angry
         }
-        path.move(to: p(0.28, left.outer))
-        path.addQuadCurve(to: p(0.44, left.inner), control: p(0.35, min(left.outer, left.inner) - left.arch))
-        path.move(to: p(0.72, right.outer))
-        path.addQuadCurve(to: p(0.56, right.inner), control: p(0.65, min(right.outer, right.inner) - right.arch))
+        var path = Path()
+        path.move(to: p(0.31, left.0))
+        path.addLine(to: p(0.43, left.1))
+        path.move(to: p(0.69, right.0))
+        path.addLine(to: p(0.57, right.1))
+        return path
+    }
 
-        // The "L" nose: down from between the eyes, then a short foot.
-        path.move(to: p(0.50, 0.45))
-        path.addLine(to: p(0.50, 0.60))
-        path.addLine(to: p(0.56, 0.60))
-
-        // Happy: smiling eyes, upturned crescents (the other moods use dots).
-        if mood == .chill {
-            for x in [0.37, 0.63] {
-                path.move(to: p(x - 0.045, 0.49))
-                // Blinking flattens the crescent into a line.
-                path.addQuadCurve(to: p(x + 0.045, 0.49), control: p(x, 0.49 - 0.06 * eyesOpen))
-            }
+    /// Tall pill eyes; angry narrows them to slanted slits. Blinking
+    /// squashes them to a dot.
+    private func eyesPath(_ p: (CGFloat, CGFloat) -> CGPoint, eyesOpen: Double) -> Path {
+        var path = Path()
+        if mood == .meltdown {
+            path.move(to: p(0.34, 0.48)); path.addLine(to: p(0.41, 0.465))
+            path.move(to: p(0.66, 0.48)); path.addLine(to: p(0.59, 0.465))
+            return path
+        }
+        // Half the pill's height; sad eyes are a little shorter.
+        let half = (mood == .stressed ? 0.025 : 0.035) * max(eyesOpen, 0.02)
+        for x in [0.375, 0.625] {
+            path.move(to: p(x, 0.47 - half))
+            path.addLine(to: p(x, 0.47 + half))
         }
         return path
     }
 
-    /// Dot eyes. Happy draws crescents instead (in `facePath`), sad adds a
-    /// tear, angry narrows them to short slits.
-    private func eyePath(_ p: (CGFloat, CGFloat) -> CGPoint, size s: CGFloat, eyesOpen: Double) -> Path {
-        // Closed eyes shrink to a short line, never to nothing.
-        let squash = max(eyesOpen, 0.15)
+    /// The "L" nose: down from between the eyes, then a short foot.
+    private func nosePath(_ p: (CGFloat, CGFloat) -> CGPoint) -> Path {
         var path = Path()
-        for x in [0.37, 0.63] where mood != .chill {
-            let c = p(x, 0.47)
-            if mood == .meltdown {
-                let h = 0.028 * s * squash
-                path.addRoundedRect(in: CGRect(x: c.x - 0.04 * s, y: c.y - h / 2, width: 0.08 * s, height: h),
-                                    cornerSize: CGSize(width: h / 2, height: h / 2))
-            } else {
-                let r = 0.03 * s
-                let h = r * 2 * squash
-                path.addEllipse(in: CGRect(x: c.x - r, y: c.y - h / 2, width: r * 2, height: h))
-            }
-        }
-        if mood == .stressed {
-            // A tear under the left eye.
-            let top = p(0.35, 0.53)
-            path.move(to: top)
-            path.addQuadCurve(to: p(0.35, 0.61), control: p(0.31, 0.59))
-            path.addQuadCurve(to: top, control: p(0.39, 0.59))
-        }
+        path.move(to: p(0.50, 0.46))
+        path.addLine(to: p(0.50, 0.61))
+        path.addLine(to: p(0.565, 0.61))
+        return path
+    }
+
+    /// Sad only: a tear under the left eye.
+    private func tearPath(_ p: (CGFloat, CGFloat) -> CGPoint) -> Path {
+        guard mood == .stressed else { return Path() }
+        var path = Path()
+        let top = p(0.33, 0.53)
+        path.move(to: top)
+        path.addQuadCurve(to: p(0.33, 0.61), control: p(0.29, 0.59))
+        path.addQuadCurve(to: top, control: p(0.37, 0.59))
         return path
     }
 }
