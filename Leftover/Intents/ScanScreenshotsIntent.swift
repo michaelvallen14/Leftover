@@ -27,6 +27,7 @@ struct ScanScreenshotsIntent: AppIntent {
             extractor: Secrets.claudeAPIKey.map { ClaudeTransferClient(apiKey: $0) }
         )
         let summary = try await scanner.scan(screenshots.map { ScreenshotInput(data: $0.data) })
+        if summary.added > 0 { WidgetSnapshotWriter.refresh(context: SharedModelContainer.shared.mainContext) }
         return .result(value: summary.added)
     }
 }

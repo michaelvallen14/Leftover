@@ -55,6 +55,7 @@ struct HomeView: View {
             .toolbar(.hidden, for: .navigationBar)
         }
         .onAppear { rotateCaption(for: mood) }
+        .onChange(of: summary) { WidgetSnapshotWriter.save(summary) }
         .onChange(of: mood) { rotateCaption(for: mood) }
         .onChange(of: scenePhase) {
             if scenePhase == .active { now = .now; rotateCaption(for: mood) }

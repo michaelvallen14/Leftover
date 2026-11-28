@@ -2,7 +2,7 @@ import Foundation
 
 /// User settings, kept in the App Group so the widgets (M7) can read them.
 nonisolated enum AppSettings {
-    static let store = UserDefaults(suiteName: SharedModelContainer.appGroupID) ?? .standard
+    static let store = AppGroup.defaults
 
     enum Key {
         static let weeklyBudgetCents = "weeklyBudgetCents"
@@ -13,6 +13,11 @@ nonisolated enum AppSettings {
 
     static let defaultWeeklyBudgetCents = 85_000
     static let defaultSplitThresholdCents = 5_000
+
+    static var weeklyBudgetCents: Int {
+        let saved = store.integer(forKey: Key.weeklyBudgetCents)
+        return saved > 0 ? saved : defaultWeeklyBudgetCents
+    }
 
     static var splitRemindersEnabled: Bool {
         store.bool(forKey: Key.splitRemindersEnabled) // off by default

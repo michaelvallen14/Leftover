@@ -1,18 +1,10 @@
-//
-//  Leftover_WidgetBundle.swift
-//  Leftover Widget
-//
-//  Created by Michael Vallen Suryajaya on 28/11/2026.
-//
-
-import WidgetKit
 import SwiftUI
+import WidgetKit
 
 @main
-struct Leftover_WidgetBundle: WidgetBundle {
+struct LeftoverWidgetBundle: WidgetBundle {
     var body: some Widget {
-        Leftover_Widget()
-        Leftover_WidgetControl()
-        Leftover_WidgetLiveActivity()
+        BudgetWidget()
+        BudgetLockScreenWidget()
     }
 }

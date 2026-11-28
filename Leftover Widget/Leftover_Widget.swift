@@ -1,88 +1,196 @@
-//
-//  Leftover_Widget.swift
-//  Leftover Widget
-//
-//  Created by Michael Vallen Suryajaya on 28/11/2026.
-//
-
-import WidgetKit
 import SwiftUI
+import WidgetKit
 
-struct Provider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> SimpleEntry {
-        SimpleEntry(date: Date(), configuration: ConfigurationAppIntent())
-    }
+// MARK: - Timeline
 
-    func snapshot(for configuration: ConfigurationAppIntent, in context: Context) async -> SimpleEntry {
-        SimpleEntry(date: Date(), configuration: configuration)
-    }
-    
-    func timeline(for configuration: ConfigurationAppIntent, in context: Context) async -> Timeline<SimpleEntry> {
-        var entries: [SimpleEntry] = []
-
-        // Generate a timeline consisting of five entries an hour apart, starting from the current date.
-        let currentDate = Date()
-        for hourOffset in 0 ..< 5 {
-            let entryDate = Calendar.current.date(byAdding: .hour, value: hourOffset, to: currentDate)!
-            let entry = SimpleEntry(date: entryDate, configuration: configuration)
-            entries.append(entry)
-        }
-
-        return Timeline(entries: entries, policy: .atEnd)
-    }
-
-//    func relevances() async -> WidgetRelevances<ConfigurationAppIntent> {
-//        // Generate a list containing the contexts this widget is relevant in.
-//    }
-}
-
-struct SimpleEntry: TimelineEntry {
+struct BudgetEntry: TimelineEntry {
     let date: Date
-    let configuration: ConfigurationAppIntent
+    let display: WidgetSnapshot.Display
 }
 
-struct Leftover_WidgetEntryView : View {
-    var entry: Provider.Entry
+/// Reads the figures the app saved to the App Group. New entries at each
+/// midnight keep "days left" right, and the week resets itself on Monday.
+struct BudgetProvider: TimelineProvider {
+    private static let sample = WidgetSnapshot(weekStart: BudgetWeek(containing: .now).start, spentCents: 33_640, budgetCents: 85_000)
+
+    private func currentSnapshot() -> WidgetSnapshot {
+        WidgetSnapshot.load() ?? WidgetSnapshot(weekStart: .distantPast, spentCents: 0, budgetCents: 85_000)
+    }
+
+    func placeholder(in context: Context) -> BudgetEntry {
+        BudgetEntry(date: .now, display: Self.sample.display(at: .now))
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (BudgetEntry) -> Void) {
+        let snapshot = context.isPreview && WidgetSnapshot.load() == nil ? Self.sample : currentSnapshot()
+        completion(BudgetEntry(date: .now, display: snapshot.display(at: .now)))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<BudgetEntry>) -> Void) {
+        let snapshot = currentSnapshot()
+        let calendar = BudgetWeek.mondayCalendar()
+        let now = Date.now
+        var dates = [now]
+        var midnight = calendar.startOfDay(for: now)
+        for _ in 0..<7 {
+            guard let next = calendar.date(byAdding: .day, value: 1, to: midnight) else { break }
+            dates.append(next)
+            midnight = next
+        }
+        let entries = dates.map { BudgetEntry(date: $0, display: snapshot.display(at: $0, calendar: calendar)) }
+        completion(Timeline(entries: entries, policy: .atEnd))
+    }
+}
+
+// MARK: - Views
+
+/// Tapping any Leftover widget opens the manual add screen.
+let addTransactionURL = URL(string: "leftover://add")!
+
+private extension WidgetSnapshot.Display {
+    var daysLeftText: String { daysLeft == 1 ? "1 day left" : "\(daysLeft) days left" }
+    var headline: String { remainingCents < 0 ? "Over this week" : "Left this week" }
+    var amountText: String { MoneyFormatter.string(cents: abs(remainingCents)) }
+    var shortAmountText: String { MoneyFormatter.wholeDollars(cents: abs(remainingCents)) }
+}
+
+struct BudgetWidgetView: View {
+    let entry: BudgetEntry
+    @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        VStack {
-            Text("Time:")
-            Text(entry.date, style: .time)
-
-            Text("Favorite Emoji:")
-            Text(entry.configuration.favoriteEmoji)
+        switch family {
+        case .systemMedium: medium
+        case .accessoryRectangular: rectangular
+        case .accessoryCircular: circular
+        case .accessoryInline: inline
+        default: small
         }
+    }
+
+    private var display: WidgetSnapshot.Display { entry.display }
+
+    private var small: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            AvatarView(mood: display.mood, size: 30)
+            Spacer(minLength: 0)
+            Text(display.headline)
+                .font(.caption)
+                .foregroundStyle(Theme.Colors.textSecondary)
+            Text(display.amountText)
+                .font(Theme.Fonts.hero(size: 30))
+                .foregroundStyle(Theme.Colors.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .widgetAccentable()
+            Text(display.daysLeftText)
+                .font(.caption2)
+                .foregroundStyle(Theme.Colors.textSecondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    private var medium: some View {
+        HStack(alignment: .bottom, spacing: Theme.Spacing.l) {
+            small
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                Spacer(minLength: 0)
+                ProgressCapsule(fraction: display.fractionUsed, mood: display.mood)
+                Text("\(MoneyFormatter.string(cents: display.spentCents)) of \(MoneyFormatter.wholeDollars(cents: display.budgetCents)) spent")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+    }
+
+    private var rectangular: some View {
+        HStack(spacing: Theme.Spacing.s) {
+            AvatarView(mood: display.mood, size: 34)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(display.headline).font(.caption2)
+                Text(display.amountText)
+                    .font(.system(.title3, design: .rounded, weight: .medium).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .widgetAccentable()
+                Text(display.daysLeftText).font(.caption2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var circular: some View {
+        Gauge(value: min(max(1 - display.fractionUsed, 0), 1)) {
+            Text("Left")
+        } currentValueLabel: {
+            Text(display.shortAmountText)
+                .minimumScaleFactor(0.5)
+        }
+        .gaugeStyle(.accessoryCircularCapacity)
+        .widgetAccentable()
+    }
+
+    private var inline: some View {
+        Text("\(display.shortAmountText) \(display.remainingCents < 0 ? "over" : "left") · \(display.daysLeftText)")
     }
 }
 
-struct Leftover_Widget: Widget {
-    let kind: String = "Leftover_Widget"
+/// The thin budget bar, as on Home.
+private struct ProgressCapsule: View {
+    let fraction: Double
+    let mood: AvatarMood
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.Colors.progressTrack)
+                Capsule()
+                    .fill(Theme.progressColor(for: mood))
+                    .frame(width: proxy.size.width * min(max(fraction, 0), 1))
+                    .widgetAccentable()
+            }
+        }
+        .frame(height: Theme.Size.progressBarHeight)
+    }
+}
+
+// MARK: - Widgets
+
+struct BudgetWidget: Widget {
+    let kind = "LeftoverBudget"
 
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: kind, intent: ConfigurationAppIntent.self, provider: Provider()) { entry in
-            Leftover_WidgetEntryView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
+        StaticConfiguration(kind: kind, provider: BudgetProvider()) { entry in
+            BudgetWidgetView(entry: entry)
+                .widgetURL(addTransactionURL)
+                .containerBackground(for: .widget) { AppBackground() }
         }
+        .configurationDisplayName("Left this week")
+        .description("What's left of your weekly budget, and how Sprout feels about it. Tap to add a transaction.")
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 
-extension ConfigurationAppIntent {
-    fileprivate static var smiley: ConfigurationAppIntent {
-        let intent = ConfigurationAppIntent()
-        intent.favoriteEmoji = "😀"
-        return intent
-    }
-    
-    fileprivate static var starEyes: ConfigurationAppIntent {
-        let intent = ConfigurationAppIntent()
-        intent.favoriteEmoji = "🤩"
-        return intent
+struct BudgetLockScreenWidget: Widget {
+    let kind = "LeftoverBudgetLockScreen"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: BudgetProvider()) { entry in
+            BudgetWidgetView(entry: entry)
+                .widgetURL(addTransactionURL)
+                .containerBackground(for: .widget) { Color.clear }
+        }
+        .configurationDisplayName("Left this week")
+        .description("What's left of your weekly budget. Tap to add a transaction.")
+        .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline])
     }
 }
 
 #Preview(as: .systemSmall) {
-    Leftover_Widget()
+    BudgetWidget()
 } timeline: {
-    SimpleEntry(date: .now, configuration: .smiley)
-    SimpleEntry(date: .now, configuration: .starEyes)
+    BudgetEntry(date: .now, display: WidgetSnapshot(weekStart: BudgetWeek(containing: .now).start, spentCents: 33_640, budgetCents: 85_000).display(at: .now))
+    BudgetEntry(date: .now, display: WidgetSnapshot(weekStart: BudgetWeek(containing: .now).start, spentCents: 91_000, budgetCents: 85_000).display(at: .now))
 }

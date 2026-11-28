@@ -4,7 +4,7 @@ import SwiftData
 /// The SwiftData store, kept in the App Group container so the app, its
 /// background App Intents and (later) the widgets all see the same data.
 enum SharedModelContainer {
-    nonisolated static let appGroupID = "group.com.michaelvallen.Leftover"
+    nonisolated static let appGroupID = AppGroup.id
 
     static let schema = Schema([Transaction.self, MerchantRule.self, Person.self, SplitShare.self, RecurringPayment.self, ProcessedScreenshot.self, PayeeCorrection.self])
 

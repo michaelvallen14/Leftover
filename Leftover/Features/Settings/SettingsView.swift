@@ -46,6 +46,14 @@ struct SettingsView: View {
                 .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
 
                 Section {
+                    NavigationLink("Set up Apple Pay logging") {
+                        ApplePaySetupGuideView()
+                    }
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                }
+                .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+
+                Section {
                     Toggle("“Split it?” reminder", isOn: reminderToggle)
                         .tint(Theme.Colors.mint)
                         .foregroundStyle(Theme.Colors.textPrimary)

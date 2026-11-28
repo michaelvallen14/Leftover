@@ -29,9 +29,16 @@ struct ContentView: View {
         .sheet(item: $router.splitRequest) { request in
             SplitSheetLoader(transactionID: request.transactionID)
         }
+        .sheet(isPresented: $router.isAddingTransaction) {
+            TransactionFormView(mode: .add)
+        }
+        .onOpenURL { router.handle($0) }
         .task(id: scenePhase) {
+            // Keep the widgets current whenever the app opens or goes away.
+            defer { WidgetSnapshotWriter.refresh(context: context) }
             guard scenePhase == .active else { return }
             _ = try? RecurringRunner(context: context).addDuePayments()
+            WidgetSnapshotWriter.refresh(context: context)
             await refreshCategorySuggestions()
         }
     }

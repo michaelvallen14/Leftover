@@ -60,11 +60,35 @@
 			);
 			target = 83601F6D30BAB22500D87919 /* Leftover WidgetExtension */;
 		};
+		83601FA030BAB50000D87919 /* Exceptions for "Leftover" folder in "Leftover WidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Features/Avatar/AvatarView.swift,
+				Formatting/MoneyFormatter.swift,
+				Logic/AvatarMood.swift,
+				Logic/BudgetWeek.swift,
+				Persistence/AppGroup.swift,
+				Persistence/WidgetSnapshot.swift,
+				Theme/Theme.swift,
+			);
+			target = 83601F6D30BAB22500D87919 /* Leftover WidgetExtension */;
+		};
+		83601FA130BAB50000D87919 /* Exceptions for "Leftover" folder in "Leftover" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 83601F5B30BAB1F000D87919 /* Leftover */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		83601F5E30BAB1F000D87919 /* Leftover */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				83601FA130BAB50000D87919 /* Exceptions for "Leftover" folder in "Leftover" target */,
+				83601FA030BAB50000D87919 /* Exceptions for "Leftover" folder in "Leftover WidgetExtension" target */,
+			);
 			path = Leftover;
 			sourceTree = "<group>";
 		};
@@ -452,6 +476,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_FILE = Leftover/Info.plist;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -485,6 +510,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_FILE = Leftover/Info.plist;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

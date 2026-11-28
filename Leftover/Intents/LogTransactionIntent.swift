@@ -31,6 +31,7 @@ struct LogTransactionIntent: AppIntent {
             throw LogTransactionIntentError.unreadableAmount(amount)
         }
         if case .saved(let transaction) = outcome {
+            WidgetSnapshotWriter.refresh(context: SharedModelContainer.shared.mainContext)
             await SplitNotifications.sendIfNeeded(for: transaction)
         }
         return .result()

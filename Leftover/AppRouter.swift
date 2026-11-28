@@ -18,8 +18,16 @@ final class AppRouter {
 
     var selectedTab: Tab = .home
     var splitRequest: SplitRequest?
+    var isAddingTransaction = false
 
     func openSplit(for transactionID: UUID) {
         splitRequest = SplitRequest(transactionID: transactionID)
+    }
+
+    /// Widgets open "leftover://add": straight to the manual add screen.
+    func handle(_ url: URL) {
+        guard url.scheme == "leftover", url.host() == "add" else { return }
+        splitRequest = nil
+        isAddingTransaction = true
     }
 }
