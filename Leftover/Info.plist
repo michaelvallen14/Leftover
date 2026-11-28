@@ -14,5 +14,12 @@
 			</array>
 		</dict>
 	</array>
+	<!-- While Leftover opens, show its background colour (no logo screen,
+	     no white flash), then Home fades in. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 </dict>
 </plist>

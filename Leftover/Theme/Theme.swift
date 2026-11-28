@@ -138,6 +138,8 @@ extension Theme {
         static let standard = Animation.smooth(duration: 0.35)
         /// The background splash gliding from one tab's spot to the next.
         static let splash = Animation.spring(duration: 0.75, bounce: 0.15)
+        /// Sprout's entrance when the app opens.
+        static let entrance = Animation.spring(duration: 0.6, bounce: 0.25)
     }
 
     /// The ribbed glass the background is seen through (FlutedGlass.metal).

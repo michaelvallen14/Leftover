@@ -20,6 +20,9 @@ struct HomeView: View {
     @State private var caption = ""
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize = Theme.Fonts.heroSize
     @ScaledMetric(relativeTo: .largeTitle) private var sproutSize: CGFloat = 170
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// False until the opening entrance has played (once per app launch).
+    @State private var entered = HomeIntro.hasPlayed
 
     init(onSeeAllOwed: @escaping () -> Void = {}) {
         self.onSeeAllOwed = onSeeAllOwed
@@ -56,7 +59,10 @@ struct HomeView: View {
             .appBackground(.home, glides: true)
             .toolbar(.hidden, for: .navigationBar)
         }
-        .onAppear { rotateCaption(for: mood) }
+        .onAppear {
+            rotateCaption(for: mood)
+            playEntrance()
+        }
         .onChange(of: summary) { WidgetSnapshotWriter.save(summary) }
         .onChange(of: mood) { rotateCaption(for: mood) }
         .onChange(of: scenePhase) {
@@ -78,9 +84,16 @@ struct HomeView: View {
                 .frame(maxWidth: 280)
                 .id(caption)
                 .transition(.opacity)
+                .scaleEffect(entered ? 1 : 0.8)
+                .opacity(entered ? 1 : 0)
+                .animation(Theme.Motion.entrance.delay(0.35), value: entered)
             AvatarView(mood: mood, size: sproutSize, animated: true)
                 .id(mood)
                 .transition(.opacity)
+                .scaleEffect(entered ? 1 : 0.9)
+                .offset(y: entered ? 0 : 24)
+                .opacity(entered ? 1 : 0)
+                .animation(Theme.Motion.entrance, value: entered)
         }
         .animation(Theme.Motion.standard, value: mood)
         .animation(Theme.Motion.standard, value: caption)
@@ -94,7 +107,8 @@ struct HomeView: View {
             Text(isOver ? "Over this week" : "Left this week")
                 .font(Theme.Fonts.secondary)
                 .foregroundStyle(Theme.Colors.textSecondary)
-            Text(MoneyFormatter.string(cents: abs(summary.remainingCents)))
+            // Counts up from $0 during the opening entrance.
+            Text(MoneyFormatter.string(cents: entered ? abs(summary.remainingCents) : 0))
                 .font(Theme.Fonts.hero(size: heroSize))
                 .foregroundStyle(isOver ? Theme.Colors.coral : Theme.Colors.textPrimary)
                 .lineLimit(1)
@@ -110,7 +124,23 @@ struct HomeView: View {
             }
         }
         .animation(Theme.Motion.standard, value: summary.spentCents)
+        .animation(.smooth(duration: 0.6), value: entered)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The opening entrance: Sprout floats up, the amount counts up, then the
+    /// speech bubble pops in. Once per launch, and never with Reduce Motion.
+    private func playEntrance() {
+        guard !entered else { return }
+        HomeIntro.hasPlayed = true
+        if reduceMotion {
+            entered = true
+        } else {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(80))
+                entered = true
+            }
+        }
     }
 
     private func heroChip(_ text: String) -> some View {
@@ -153,4 +183,10 @@ struct HomeView: View {
 #Preview {
     HomeView()
         .modelContainer(try! SharedModelContainer.inMemory())
+}
+
+/// Remembers that the opening entrance has played this launch.
+@MainActor
+enum HomeIntro {
+    static var hasPlayed = false
 }
