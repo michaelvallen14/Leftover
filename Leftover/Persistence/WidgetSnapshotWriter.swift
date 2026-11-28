@@ -10,8 +10,9 @@ enum WidgetSnapshotWriter {
         let weekStart = BudgetWeek(containing: now).start
         let descriptor = FetchDescriptor<Transaction>(predicate: #Predicate { $0.date >= weekStart })
         let transactions = (try? context.fetch(descriptor)) ?? []
+        let catalog = CategoryCatalog((try? context.fetch(FetchDescriptor<CustomCategory>())) ?? [])
         let summary = BudgetCalculator.summary(
-            entries: transactions.map(\.budgetEntry),
+            entries: transactions.map { $0.budgetEntry(catalog) },
             budgetCents: AppSettings.weeklyBudgetCents,
             now: now
         )

@@ -23,7 +23,7 @@ enum SplitNotifications {
     static func sendIfNeeded(for transaction: Transaction) async {
         let qualifies = SplitPrompt.shouldPrompt(
             amountCents: transaction.amountCents,
-            ruleCategory: transaction.category,
+            ruleCategory: transaction.category?.builtIn,
             isEnabled: AppSettings.splitRemindersEnabled,
             thresholdCents: AppSettings.splitThresholdCents
         )

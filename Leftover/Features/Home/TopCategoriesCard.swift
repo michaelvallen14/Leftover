@@ -5,6 +5,7 @@ import SwiftUI
 struct TopCategoriesCard: View {
     let totals: [BudgetSummary.CategoryTotal]
     let spentCents: Int
+    @Environment(\.categoryCatalog) private var catalog
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m - 4) {
@@ -27,7 +28,7 @@ struct TopCategoriesCard: View {
                 ForEach(totals, id: \.category) { total in
                     HStack(spacing: Theme.Spacing.m - 4) {
                         RowBadge(content: total.category.map(RowBadge.Content.category) ?? .uncategorised, size: 32)
-                        Text(total.category?.displayName ?? "Uncategorised")
+                        Text(total.category.map { catalog.info(for: $0).name } ?? "Uncategorised")
                             .font(Theme.Fonts.rowTitle)
                             .foregroundStyle(Theme.Colors.textPrimary)
                         Spacer()

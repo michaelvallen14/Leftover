@@ -32,6 +32,7 @@ I use it every day. It's also a small end-to-end data pipeline: raw, messy input
 |---|---|
 | **Automatic logging** | Apple Pay taps (via a Shortcuts automation), bank transfer screenshots (Revolut, CommBank), Siri, and manual add in under 5 seconds |
 | **Smart categorisation** | Rules first; merchants without a rule get a Claude suggestion that you confirm in one tap. AI never sets a category on its own |
+| **Your own categories** | Add categories like Gym or Pets with an icon and colour, and choose whether each counts toward the budget. Deleting one moves its transactions to Other |
 | **Weekly budget** | Monday to Sunday in your time zone ($850 default). Rent & Bills are tracked but don't count toward it |
 | **Who owes me** | Mark any payment as "paid for a group", split it evenly or by amount, and only your share counts. Each person's total shows what it's for, with undo |
 | **"Split it?" reminder** | Optional notification after a big tap at food, entertainment or a new place, with a Split button. Off by default |
@@ -76,7 +77,7 @@ Automatic entries arrive in a **To review** list, because a misread amount shoul
    - a small built-in list of common Australian merchants. Matching uses whole words, and longer phrases are checked first, so *Uber Eats* is food and *Uber* is transport.
 2. **Claude for the rest.** When the app opens, merchants with no rule are sent to the Claude API in one request:
    - **Only names are sent**, never amounts or dates.
-   - The reply is constrained with **structured outputs** (a JSON schema whose `category` is an enum of the 9 categories), so it can't invent a category or return malformed JSON.
+   - The reply is constrained with **structured outputs** (a JSON schema whose `category` is an enum of the 9 built-in categories plus any you've made), so it can't invent a category or return malformed JSON.
 3. **Human in the loop.** The AI answer is stored as a *suggestion*, separate from the real category. It only becomes the category when you tap it. Confirming an Apple Pay merchant saves a rule, so that merchant never needs the API again.
 
 Manual entries and transfers don't create rules: what you pay a *person* for changes every time.

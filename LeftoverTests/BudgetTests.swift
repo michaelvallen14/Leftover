@@ -59,7 +59,7 @@ struct BudgetCalculatorTests {
 
     private func entry(
         _ cents: Int,
-        _ category: SpendingCategory? = .foodAndDrink,
+        _ category: CategoryID? = .foodAndDrink,
         on day: Date? = nil,
         source: TransactionSource = .applePay,
         needsReview: Bool = false,

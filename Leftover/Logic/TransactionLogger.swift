@@ -57,7 +57,7 @@ struct TransactionLogger {
 
     /// Adds a manual entry (cash, transfers, anything Apple Pay missed).
     /// Choosing the category yourself counts as confirming it.
-    func addManual(merchant: String, amountCents: Int, date: Date, category: SpendingCategory? = nil) throws {
+    func addManual(merchant: String, amountCents: Int, date: Date, category: CategoryID? = nil) throws {
         guard amountCents > 0 else { throw LogError.invalidAmount }
         let transaction = Transaction(
             merchant: Self.cleanMerchant(merchant),
@@ -79,7 +79,7 @@ struct TransactionLogger {
         merchant: String,
         amountCents: Int,
         date: Date,
-        category: SpendingCategory?
+        category: CategoryID?
     ) throws {
         guard amountCents > 0 else { throw LogError.invalidAmount }
         let newName = Self.cleanMerchant(merchant)

@@ -26,7 +26,7 @@ struct CategoryReview {
 
     /// The user has chosen a category. This is the only path that turns an
     /// AI suggestion into a real category.
-    func confirm(_ transaction: Transaction, as category: SpendingCategory) throws {
+    func confirm(_ transaction: Transaction, as category: CategoryID) throws {
         transaction.category = category
         transaction.suggestedCategory = nil
         transaction.needsReview = false
@@ -39,7 +39,7 @@ struct CategoryReview {
 
     /// Saves or updates the rule, then applies it to other taps from the same
     /// merchant still waiting for review (they still need a tap to accept).
-    private func learn(_ category: SpendingCategory, for merchant: String) throws {
+    private func learn(_ category: CategoryID, for merchant: String) throws {
         let key = MerchantKey.make(merchant)
         guard !key.isEmpty else { return }
 

@@ -222,7 +222,7 @@ struct ScreenshotScannerTests {
     @Test("Unchecked screenshot transfers don't count toward the budget until reviewed")
     func budgetWaitsForReview() async throws {
         try await scanner().scan([screenshot("commBankPerson")])
-        let entries = try transactions().map(\.budgetEntry)
+        let entries = try transactions().map { $0.budgetEntry(CategoryCatalog()) }
         let summary = BudgetCalculator.summary(entries: entries, budgetCents: 85_000, now: now,
                                                calendar: BudgetWeek.mondayCalendar(timeZone: melbourne))
         #expect(summary.spentCents == 0)

@@ -28,7 +28,8 @@ struct TransactionFormView: View {
     @State private var amountText = ""
     @State private var merchant = ""
     @State private var date = Date.now
-    @State private var category: SpendingCategory?
+    @State private var category: CategoryID?
+    @Environment(\.categoryCatalog) private var catalog
     /// Once the user picks a category, typing the merchant stops changing it.
     @State private var categoryPickedByUser = false
     @State private var showingSplit = false
@@ -62,10 +63,10 @@ struct TransactionFormView: View {
                         .onChange(of: merchant) { suggestCategoryFromRules() }
                     DatePicker("Date", selection: $date)
                     Picker("Category", selection: categorySelection) {
-                        Text("None").tag(SpendingCategory?.none)
-                        ForEach(SpendingCategory.allCases) { option in
-                            Label(option.displayName, systemImage: option.systemImage)
-                                .tag(Optional(option))
+                        Text("None").tag(CategoryID?.none)
+                        ForEach(catalog.all) { option in
+                            Label(option.name, systemImage: option.systemImage)
+                                .tag(Optional(option.id))
                         }
                     }
                     if case .edit(let transaction) = mode {
@@ -127,7 +128,7 @@ struct TransactionFormView: View {
         return names.isEmpty ? "No" : names.joined(separator: ", ")
     }
 
-    private var categorySelection: Binding<SpendingCategory?> {
+    private var categorySelection: Binding<CategoryID?> {
         Binding(
             get: { category },
             set: { category = $0; categoryPickedByUser = true }

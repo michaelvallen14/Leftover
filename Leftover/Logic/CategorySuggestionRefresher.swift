@@ -4,7 +4,9 @@ import SwiftData
 /// Anything that can suggest categories for merchant names. Returns one
 /// entry per input merchant, in order (`nil` = no suggestion).
 protocol CategorySuggesting {
-    func suggestCategories(for merchants: [String]) async throws -> [SpendingCategory?]
+    /// `categories` are all the categories it may choose from, the user's
+    /// own included.
+    func suggestCategories(for merchants: [String], categories: [CategoryInfo]) async throws -> [CategoryID?]
 }
 
 /// Runs when the app opens. For taps waiting for review with no category:
@@ -46,8 +48,10 @@ struct CategorySuggestionRefresher {
             }
         }
 
+        let catalog = CategoryCatalog(try context.fetch(FetchDescriptor<CustomCategory>()))
         let suggestions = try await suggester.suggestCategories(
-            for: orderedKeys.compactMap { merchantsByKey[$0] }
+            for: orderedKeys.compactMap { merchantsByKey[$0] },
+            categories: catalog.all
         )
         let suggestionByKey = Dictionary(
             zip(orderedKeys, suggestions).compactMap { key, category in category.map { (key, $0) } },

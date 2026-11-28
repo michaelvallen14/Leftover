@@ -15,6 +15,7 @@ struct HomeView: View {
     @AppStorage(AppSettings.Key.lastCaption) private var lastCaption = ""
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.categoryCatalog) private var catalog
     @State private var now = Date.now
     @State private var caption = ""
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize = Theme.Fonts.heroSize
@@ -29,7 +30,7 @@ struct HomeView: View {
 
     var body: some View {
         let summary = BudgetCalculator.summary(
-            entries: transactions.map(\.budgetEntry),
+            entries: transactions.map { $0.budgetEntry(catalog) },
             budgetCents: budgetCents,
             now: now
         )

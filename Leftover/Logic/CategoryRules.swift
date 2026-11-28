@@ -6,19 +6,19 @@ import Foundation
 /// 2. Otherwise a small built-in list of well-known Australian merchants,
 ///    matched on whole words ("uber eats" is checked before "uber").
 nonisolated struct CategoryRules {
-    let userRules: [String: SpendingCategory]
+    let userRules: [String: CategoryID]
 
-    init(userRules: [String: SpendingCategory] = [:]) {
+    init(userRules: [String: CategoryID] = [:]) {
         self.userRules = userRules
     }
 
-    func match(_ merchant: String) -> SpendingCategory? {
+    func match(_ merchant: String) -> CategoryID? {
         let key = MerchantKey.make(merchant)
         guard !key.isEmpty else { return nil }
         if let confirmed = userRules[key] { return confirmed }
 
         let paddedKey = " \(key) "
-        return Self.builtIn.first { paddedKey.contains(" \($0.keyword) ") }?.category
+        return Self.builtIn.first { paddedKey.contains(" \($0.keyword) ") }.map { CategoryID($0.category) }
     }
 
     /// Longest keywords first so the more specific one wins.

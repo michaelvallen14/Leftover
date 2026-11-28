@@ -115,7 +115,7 @@ struct GroupPaymentTests {
         ])
         #expect(transaction.myShareCents == 3_000)
 
-        let summary = BudgetCalculator.summary(entries: [transaction.budgetEntry], budgetCents: 85_000, now: now)
+        let summary = BudgetCalculator.summary(entries: [transaction.budgetEntry(CategoryCatalog())], budgetCents: 85_000, now: now)
         #expect(summary.spentCents == 3_000)
         #expect(summary.topCategories.first?.cents == 3_000)
     }

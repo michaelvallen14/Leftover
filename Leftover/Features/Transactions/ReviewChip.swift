@@ -8,14 +8,17 @@ struct ReviewChip: View {
     let transaction: Transaction
     let onAccept: () -> Void
     let onChoose: () -> Void
+    @Environment(\.categoryCatalog) private var catalog
 
     var body: some View {
         if let category = transaction.category {
-            chip(title: category.displayName, systemImage: "checkmark", action: onAccept)
-                .accessibilityLabel("Accept category \(category.displayName)")
+            let name = catalog.info(for: category).name
+            chip(title: name, systemImage: "checkmark", action: onAccept)
+                .accessibilityLabel("Accept category \(name)")
         } else if let suggestion = transaction.suggestedCategory {
-            chip(title: "\(suggestion.displayName)?", systemImage: "sparkles", action: onAccept)
-                .accessibilityLabel("Accept suggested category \(suggestion.displayName)")
+            let name = catalog.info(for: suggestion).name
+            chip(title: "\(name)?", systemImage: "sparkles", action: onAccept)
+                .accessibilityLabel("Accept suggested category \(name)")
         } else {
             chip(title: "Choose category", systemImage: "tag", action: onChoose)
         }

@@ -4,15 +4,16 @@ import Foundation
 ///
 /// Privacy: only merchant names are sent. No amounts, dates or anything else.
 /// The reply is constrained by a JSON schema (structured outputs), so it can
-/// only contain categories from `SpendingCategory`.
+/// only contain the categories it was given (built-in and the user's own).
 struct ClaudeCategoryClient: CategorySuggesting {
     let apiKey: String
     var session: URLSession = .shared
 
-    func suggestCategories(for merchants: [String]) async throws -> [SpendingCategory?] {
+    func suggestCategories(for merchants: [String], categories: [CategoryInfo]) async throws -> [CategoryID?] {
         guard !merchants.isEmpty else { return [] }
-        let data = try await ClaudeAPI.send(ClaudeCategoryAPI.requestBody(for: merchants), apiKey: apiKey, session: session)
-        return try ClaudeCategoryAPI.parseSuggestions(from: data, merchantCount: merchants.count)
+        let body = try ClaudeCategoryAPI.requestBody(for: merchants, categories: categories)
+        let data = try await ClaudeAPI.send(body, apiKey: apiKey, session: session)
+        return try ClaudeCategoryAPI.parseSuggestions(from: data, merchantCount: merchants.count, categories: categories)
     }
 }
 
@@ -21,9 +22,9 @@ struct ClaudeCategoryClient: CategorySuggesting {
 nonisolated enum ClaudeCategoryAPI {
     typealias APIError = ClaudeAPI.APIError
 
-    static var systemPrompt: String {
-        let categories = SpendingCategory.allCases
-            .map { "- \($0.rawValue): \($0.guidance)" }
+    static func systemPrompt(categories: [CategoryInfo] = CategoryCatalog.builtIns) -> String {
+        let categories = categories
+            .map { "- \($0.id.rawValue): \($0.guidance)" }
             .joined(separator: "\n")
         return """
         You categorise card purchases for a personal budgeting app in Australia.
@@ -38,7 +39,7 @@ nonisolated enum ClaudeCategoryAPI {
         """
     }
 
-    static var outputSchema: [String: Any] {
+    static func outputSchema(categories: [CategoryInfo] = CategoryCatalog.builtIns) -> [String: Any] {
         [
             "type": "object",
             "properties": [
@@ -50,7 +51,7 @@ nonisolated enum ClaudeCategoryAPI {
                             "index": ["type": "integer"],
                             "category": [
                                 "type": "string",
-                                "enum": SpendingCategory.allCases.map(\.rawValue),
+                                "enum": categories.map(\.id.rawValue),
                             ],
                         ],
                         "required": ["index", "category"],
@@ -63,7 +64,7 @@ nonisolated enum ClaudeCategoryAPI {
         ]
     }
 
-    static func requestBody(for merchants: [String]) throws -> Data {
+    static func requestBody(for merchants: [String], categories: [CategoryInfo] = CategoryCatalog.builtIns) throws -> Data {
         let list = merchants.enumerated().map { ["index": $0.offset, "merchant": $0.element] }
         let listJSON = try JSONSerialization.data(withJSONObject: list, options: [.sortedKeys])
         let userMessage = """
@@ -71,7 +72,11 @@ nonisolated enum ClaudeCategoryAPI {
 
         \(String(decoding: listJSON, as: UTF8.self))
         """
-        return try ClaudeAPI.requestBody(system: systemPrompt, user: userMessage, schema: outputSchema)
+        return try ClaudeAPI.requestBody(
+            system: systemPrompt(categories: categories),
+            user: userMessage,
+            schema: outputSchema(categories: categories)
+        )
     }
 
     private struct SuggestionPayload: Decodable {
@@ -85,14 +90,19 @@ nonisolated enum ClaudeCategoryAPI {
 
     /// Maps the reply back onto the input order. Unknown indexes and
     /// categories are ignored.
-    static func parseSuggestions(from data: Data, merchantCount: Int) throws -> [SpendingCategory?] {
+    static func parseSuggestions(
+        from data: Data,
+        merchantCount: Int,
+        categories: [CategoryInfo] = CategoryCatalog.builtIns
+    ) throws -> [CategoryID?] {
         let text = try ClaudeAPI.structuredText(from: data)
         guard let payload = try? JSONDecoder().decode(SuggestionPayload.self, from: Data(text.utf8)) else {
             throw APIError.unexpectedResponse
         }
-        var result = [SpendingCategory?](repeating: nil, count: merchantCount)
-        for item in payload.suggestions where result.indices.contains(item.index) {
-            result[item.index] = SpendingCategory(rawValue: item.category)
+        let allowed = Set(categories.map(\.id.rawValue))
+        var result = [CategoryID?](repeating: nil, count: merchantCount)
+        for item in payload.suggestions where result.indices.contains(item.index) && allowed.contains(item.category) {
+            result[item.index] = CategoryID(rawValue: item.category)
         }
         return result
     }

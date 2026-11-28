@@ -9,12 +9,12 @@ final class MerchantRule {
     var categoryRaw: String
     var updatedAt: Date
 
-    var category: SpendingCategory {
-        get { SpendingCategory(rawValue: categoryRaw) ?? .other }
+    var category: CategoryID {
+        get { CategoryID(rawValue: categoryRaw) }
         set { categoryRaw = newValue.rawValue }
     }
 
-    init(merchantKey: String, category: SpendingCategory, updatedAt: Date = .now) {
+    init(merchantKey: String, category: CategoryID, updatedAt: Date = .now) {
         self.merchantKey = merchantKey
         self.categoryRaw = category.rawValue
         self.updatedAt = updatedAt

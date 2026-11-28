@@ -5,14 +5,28 @@ nonisolated struct BudgetEntry: Equatable, Sendable {
     let date: Date
     /// What this payment costs *me*. For group payments (M4) this is my share.
     let myShareCents: Int
-    let category: SpendingCategory?
+    let category: CategoryID?
     let source: TransactionSource
     let needsReview: Bool
+    /// Whether the category counts: false for Rent & Bills and for custom
+    /// categories set to stay out of the budget.
+    let categoryCountsTowardBudget: Bool
+
+    init(date: Date, myShareCents: Int, category: CategoryID?, source: TransactionSource,
+         needsReview: Bool, categoryCountsTowardBudget: Bool? = nil) {
+        self.date = date
+        self.myShareCents = myShareCents
+        self.category = category
+        self.source = source
+        self.needsReview = needsReview
+        self.categoryCountsTowardBudget = categoryCountsTowardBudget
+            ?? category?.builtIn?.countsTowardWeeklyBudget ?? true
+    }
 
     /// Rent & Bills sit outside the weekly budget. Transfers read from
     /// screenshots only count once checked, since the amount may be misread.
     var countsTowardBudget: Bool {
-        if category?.countsTowardWeeklyBudget == false { return false }
+        if !categoryCountsTowardBudget { return false }
         if source == .screenshot && needsReview { return false }
         return true
     }
@@ -22,7 +36,7 @@ nonisolated struct BudgetEntry: Equatable, Sendable {
 nonisolated struct BudgetSummary: Equatable, Sendable {
     struct CategoryTotal: Equatable, Sendable {
         /// `nil` = not categorised yet.
-        let category: SpendingCategory?
+        let category: CategoryID?
         let cents: Int
     }
 
@@ -61,7 +75,7 @@ nonisolated enum BudgetCalculator {
         let totals = Dictionary(grouping: counted, by: \.category)
             .map { BudgetSummary.CategoryTotal(category: $0.key, cents: $0.value.reduce(0) { $0 + $1.myShareCents }) }
             .filter { $0.cents > 0 }
-            .sorted { ($0.cents, $0.category?.displayName ?? "") > ($1.cents, $1.category?.displayName ?? "") }
+            .sorted { ($0.cents, $0.category?.rawValue ?? "") > ($1.cents, $1.category?.rawValue ?? "") }
 
         return BudgetSummary(
             budgetCents: budgetCents,

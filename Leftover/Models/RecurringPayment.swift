@@ -30,8 +30,8 @@ final class RecurringPayment {
         set { frequencyRaw = newValue.rawValue }
     }
 
-    var category: SpendingCategory {
-        get { SpendingCategory(rawValue: categoryRaw) ?? .subscriptions }
+    var category: CategoryID {
+        get { CategoryID(rawValue: categoryRaw) }
         set { categoryRaw = newValue.rawValue }
     }
 
@@ -43,7 +43,7 @@ final class RecurringPayment {
         name: String,
         amountCents: Int,
         frequency: RecurringFrequency,
-        category: SpendingCategory,
+        category: CategoryID,
         firstDueDate: Date,
         createdAt: Date = .now
     ) {

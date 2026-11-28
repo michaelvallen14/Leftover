@@ -138,7 +138,7 @@ struct RecurringRunnerTests {
         try runner(at: day(2026, 11, 26)).addDuePayments()
 
         let weekCalendar = BudgetWeek.mondayCalendar(timeZone: melbourne)
-        let summary = BudgetCalculator.summary(entries: try transactions().map(\.budgetEntry),
+        let summary = BudgetCalculator.summary(entries: try transactions().map { $0.budgetEntry(CategoryCatalog()) },
                                                budgetCents: 85_000, now: day(2026, 11, 26, 12), calendar: weekCalendar)
         #expect(summary.spentCents == 1_899)
     }

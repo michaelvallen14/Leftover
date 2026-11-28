@@ -26,7 +26,8 @@ struct RecurringFormView: View {
     @State private var amountText = ""
     @State private var frequency: RecurringFrequency = .monthly
     @State private var nextDueDate = Date.now
-    @State private var category: SpendingCategory = .subscriptions
+    @State private var category: CategoryID = .subscriptions
+    @Environment(\.categoryCatalog) private var catalog
     @FocusState private var focusedField: Field?
 
     private var amountCents: Int? {
@@ -60,8 +61,8 @@ struct RecurringFormView: View {
                     .pickerStyle(.segmented)
                     DatePicker("Next due", selection: $nextDueDate, displayedComponents: .date)
                     Picker("Category", selection: $category) {
-                        ForEach(SpendingCategory.allCases) { option in
-                            Label(option.displayName, systemImage: option.systemImage).tag(option)
+                        ForEach(catalog.all) { option in
+                            Label(option.name, systemImage: option.systemImage).tag(option.id)
                         }
                     }
                 } footer: {
@@ -97,8 +98,8 @@ struct RecurringFormView: View {
         if frequency == .monthly, Calendar.current.component(.day, from: nextDueDate) > 28 {
             text += " In shorter months it falls on the last day."
         }
-        if !category.countsTowardWeeklyBudget {
-            text += " Rent & Bills don't count toward your weekly budget."
+        if !catalog.countsTowardBudget(category) {
+            text += " \(catalog.info(for: category).name) doesn't count toward your weekly budget."
         }
         return text
     }

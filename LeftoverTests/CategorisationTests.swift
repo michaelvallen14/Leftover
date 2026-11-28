@@ -19,14 +19,14 @@ struct MerchantKeyTests {
 
 struct CategoryRulesTests {
     @Test("Built-in merchants", arguments: [
-        ("COLES 0832 CARLTON", SpendingCategory.groceries),
+        ("COLES 0832 CARLTON", CategoryID.groceries),
         ("UBER *EATS", .foodAndDrink),
         ("UBER *TRIP", .transport),
         ("NETFLIX.COM", .subscriptions),
         ("Chemist Warehouse Melbourne", .health),
         ("AGL SALES", .rentAndBills),
     ])
-    func builtIn(merchant: String, expected: SpendingCategory) {
+    func builtIn(merchant: String, expected: CategoryID) {
         #expect(CategoryRules().match(merchant) == expected)
     }
 
@@ -104,13 +104,15 @@ struct ClaudeCategoryAPITests {
 /// A stand-in for the Claude API that records what it was asked.
 @MainActor
 final class FakeSuggester: CategorySuggesting {
-    var answer: SpendingCategory?
+    var answer: CategoryID?
     private(set) var askedAbout: [[String]] = []
+    private(set) var offeredCategories: [CategoryInfo] = []
 
-    init(answer: SpendingCategory?) { self.answer = answer }
+    init(answer: CategoryID?) { self.answer = answer }
 
-    func suggestCategories(for merchants: [String]) async throws -> [SpendingCategory?] {
+    func suggestCategories(for merchants: [String], categories: [CategoryInfo]) async throws -> [CategoryID?] {
         askedAbout.append(merchants)
+        offeredCategories = categories
         return merchants.map { _ in answer }
     }
 }

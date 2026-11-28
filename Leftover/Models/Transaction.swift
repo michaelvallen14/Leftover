@@ -44,13 +44,13 @@ final class Transaction {
         set { sourceRaw = newValue.rawValue }
     }
 
-    var category: SpendingCategory? {
-        get { categoryRaw.flatMap(SpendingCategory.init(rawValue:)) }
+    var category: CategoryID? {
+        get { categoryRaw.map(CategoryID.init(rawValue:)) }
         set { categoryRaw = newValue?.rawValue }
     }
 
-    var suggestedCategory: SpendingCategory? {
-        get { suggestedCategoryRaw.flatMap(SpendingCategory.init(rawValue:)) }
+    var suggestedCategory: CategoryID? {
+        get { suggestedCategoryRaw.map(CategoryID.init(rawValue:)) }
         set { suggestedCategoryRaw = newValue?.rawValue }
     }
 

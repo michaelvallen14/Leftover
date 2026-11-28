@@ -30,14 +30,16 @@ nonisolated enum AppSettings {
 }
 
 extension Transaction {
-    /// How this transaction feeds the budget maths. Group payments count only my share.
-    var budgetEntry: BudgetEntry {
+    /// How this transaction feeds the budget maths. Group payments count only
+    /// my share. The catalog says whether a custom category counts.
+    func budgetEntry(_ catalog: CategoryCatalog) -> BudgetEntry {
         BudgetEntry(
             date: date,
             myShareCents: myShareCents,
             category: category,
             source: source,
-            needsReview: needsReview
+            needsReview: needsReview,
+            categoryCountsTowardBudget: catalog.countsTowardBudget(category)
         )
     }
 }

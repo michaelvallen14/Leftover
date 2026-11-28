@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TransactionRow: View {
     let transaction: Transaction
+    @Environment(\.categoryCatalog) private var catalog
 
     var body: some View {
         HStack(spacing: Theme.Spacing.m - 4) {
@@ -26,7 +27,7 @@ struct TransactionRow: View {
     private var subtitle: String {
         let time = transaction.date.formatted(date: .omitted, time: .shortened)
         // Only confirmed or rule-matched categories show here, never a suggestion.
-        let detail = transaction.needsReview ? sourceLabel : (transaction.category?.displayName ?? sourceLabel)
+        let detail = transaction.needsReview ? sourceLabel : (transaction.category.map { catalog.info(for: $0).name } ?? sourceLabel)
         let split = transaction.splits.isEmpty
             ? ""
             : " · your share \(MoneyFormatter.string(cents: transaction.myShareCents))"

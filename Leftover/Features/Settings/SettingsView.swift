@@ -13,6 +13,7 @@ struct SettingsView: View {
     private var wallpaper: Wallpaper = .default
 
     @Query private var recurringPayments: [RecurringPayment]
+    @Query private var customCategories: [CustomCategory]
 
     @State private var budgetText = ""
     @State private var thresholdText = ""
@@ -35,6 +36,17 @@ struct SettingsView: View {
                             Spacer()
                             Text(recurringSummary)
                                 .font(Theme.Fonts.body.monospacedDigit())
+                                .foregroundStyle(Theme.Colors.textSecondary)
+                        }
+                    }
+                    NavigationLink {
+                        CategoriesView()
+                    } label: {
+                        HStack {
+                            Text("Categories")
+                                .foregroundStyle(Theme.Colors.textPrimary)
+                            Spacer()
+                            Text(customCategories.isEmpty ? "" : "\(customCategories.count) of your own")
                                 .foregroundStyle(Theme.Colors.textSecondary)
                         }
                     }

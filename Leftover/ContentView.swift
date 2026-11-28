@@ -7,6 +7,7 @@ struct ContentView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var context
+    @Query private var customCategories: [CustomCategory]
 
     var body: some View {
         @Bindable var router = router
@@ -26,6 +27,7 @@ struct ContentView: View {
             }
         }
         .tint(Theme.Colors.mint)
+        .environment(\.categoryCatalog, CategoryCatalog(customCategories))
         .sheet(item: $router.splitRequest) { request in
             SplitSheetLoader(transactionID: request.transactionID)
         }
