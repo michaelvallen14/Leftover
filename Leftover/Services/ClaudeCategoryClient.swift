@@ -11,38 +11,15 @@ struct ClaudeCategoryClient: CategorySuggesting {
 
     func suggestCategories(for merchants: [String]) async throws -> [SpendingCategory?] {
         guard !merchants.isEmpty else { return [] }
-
-        var request = URLRequest(url: ClaudeCategoryAPI.endpoint)
-        request.httpMethod = "POST"
-        request.timeoutInterval = 60
-        request.setValue("application/json", forHTTPHeaderField: "content-type")
-        request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
-        request.setValue(ClaudeCategoryAPI.apiVersion, forHTTPHeaderField: "anthropic-version")
-        request.setValue(ClaudeCategoryAPI.fallbackBeta, forHTTPHeaderField: "anthropic-beta")
-        request.httpBody = try ClaudeCategoryAPI.requestBody(for: merchants)
-
-        let (data, response) = try await session.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else { throw ClaudeCategoryAPI.APIError.http(status: status) }
-
+        let data = try await ClaudeAPI.send(ClaudeCategoryAPI.requestBody(for: merchants), apiKey: apiKey, session: session)
         return try ClaudeCategoryAPI.parseSuggestions(from: data, merchantCount: merchants.count)
     }
 }
 
-/// Request building and response parsing, kept free of networking so they
-/// can be unit tested.
+/// The category prompt and its reply format, kept free of networking so
+/// they can be unit tested.
 nonisolated enum ClaudeCategoryAPI {
-    static let endpoint = URL(string: "https://api.anthropic.com/v1/messages")!
-    static let apiVersion = "2026-10-21"
-    static let model = "claude-opus-5-5"
-    /// If the model declines a request, the API retries it on another model.
-    static let fallbackBeta = "server-side-fallback-2026-07-01"
-
-    nonisolated enum APIError: Error, Equatable {
-        case http(status: Int)
-        case refused
-        case unexpectedResponse
-    }
+    typealias APIError = ClaudeAPI.APIError
 
     static var systemPrompt: String {
         let categories = SpendingCategory.allCases
@@ -94,40 +71,13 @@ nonisolated enum ClaudeCategoryAPI {
 
         \(String(decoding: listJSON, as: UTF8.self))
         """
-
-        let body: [String: Any] = [
-            "model": model,
-            "max_tokens": 4096,
-            "system": systemPrompt,
-            "messages": [["role": "user", "content": userMessage]],
-            "output_config": [
-                "effort": "low",
-                "format": ["type": "json_schema", "schema": outputSchema],
-            ],
-            "fallbacks": "default",
-        ]
-        return try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+        return try ClaudeAPI.requestBody(system: systemPrompt, user: userMessage, schema: outputSchema)
     }
 
-    private nonisolated struct MessageResponse: Decodable {
-        let stopReason: String?
-        let content: [Block]
-
-        nonisolated struct Block: Decodable {
-            let type: String
-            let text: String?
-        }
-
-        enum CodingKeys: String, CodingKey {
-            case stopReason = "stop_reason"
-            case content
-        }
-    }
-
-    private nonisolated struct SuggestionPayload: Decodable {
+    private struct SuggestionPayload: Decodable {
         let suggestions: [Item]
 
-        nonisolated struct Item: Decodable {
+        struct Item: Decodable {
             let index: Int
             let category: String
         }
@@ -136,13 +86,10 @@ nonisolated enum ClaudeCategoryAPI {
     /// Maps the reply back onto the input order. Unknown indexes and
     /// categories are ignored.
     static func parseSuggestions(from data: Data, merchantCount: Int) throws -> [SpendingCategory?] {
-        let message = try JSONDecoder().decode(MessageResponse.self, from: data)
-        if message.stopReason == "refusal" { throw APIError.refused }
-
-        guard let text = message.content.first(where: { $0.type == "text" })?.text,
-              let payload = try? JSONDecoder().decode(SuggestionPayload.self, from: Data(text.utf8))
-        else { throw APIError.unexpectedResponse }
-
+        let text = try ClaudeAPI.structuredText(from: data)
+        guard let payload = try? JSONDecoder().decode(SuggestionPayload.self, from: Data(text.utf8)) else {
+            throw APIError.unexpectedResponse
+        }
         var result = [SpendingCategory?](repeating: nil, count: merchantCount)
         for item in payload.suggestions where result.indices.contains(item.index) {
             result[item.index] = SpendingCategory(rawValue: item.category)

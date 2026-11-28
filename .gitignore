@@ -10,3 +10,6 @@ build/
 # Secrets: the Claude API key lives here and must never be committed.
 # Copy Secrets.example.plist to Leftover/Config/Secrets.plist and add your key.
 Secrets.plist
+
+# Real bank screenshots used to build test fixtures. Private: never committed.
+SampleScreenshots/

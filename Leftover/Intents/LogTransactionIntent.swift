@@ -9,11 +9,12 @@ struct LogTransactionIntent: AppIntent {
         "Saves a purchase to Leftover so you can review it later."
     )
 
-    @Parameter(title: "Merchant")
+    @Parameter(title: "Merchant", requestValueDialog: "Who did you pay?")
     var merchant: String
 
-    /// Text, so both numbers (12.5) and currency text ("A$12.50") work.
-    @Parameter(title: "Amount")
+    /// Text, so numbers (12.5), currency text ("A$12.50") and Siri's
+    /// "$20" / "20 dollars" all work.
+    @Parameter(title: "Amount", requestValueDialog: "How much?")
     var amount: String
 
     static var parameterSummary: some ParameterSummary {

@@ -31,7 +31,7 @@ struct ContentView: View {
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
-            try? RecurringRunner(context: context).addDuePayments()
+            _ = try? RecurringRunner(context: context).addDuePayments()
             await refreshCategorySuggestions()
         }
     }
