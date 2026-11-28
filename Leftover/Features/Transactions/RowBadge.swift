@@ -57,7 +57,7 @@ extension Transaction {
 
 extension RowBadge.Content {
     /// A known category shows its icon, even on a bank transfer
-    /// ("QINGYUN MAHJONG", Entertainment, gets the ticket). A transfer with
+    /// ("CITY MAHJONG CLUB", Entertainment, gets the ticket). A transfer with
     /// no category, or "Other", is most likely a person, so it shows their
     /// initials. Anything else not yet categorised shows "?".
     static func `for`(merchant: String, source: TransactionSource, category: CategoryID?) -> RowBadge.Content {

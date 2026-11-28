@@ -147,7 +147,7 @@ struct BlinkTests {
 @MainActor struct RowBadgeTests {
     @Test("A categorised transfer shows its category, not initials")
     func categorisedTransfer() {
-        #expect(RowBadge.Content.for(merchant: "QINGYUN MAHJONG PTY LTD", source: .screenshot, category: .entertainment) == .category(.entertainment))
+        #expect(RowBadge.Content.for(merchant: "CITY MAHJONG CLUB PTY LTD", source: .screenshot, category: .entertainment) == .category(.entertainment))
     }
 
     @Test("A transfer marked Other, or not categorised, is a person: initials")
