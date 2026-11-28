@@ -1,69 +1,141 @@
 import SwiftUI
 import SwiftData
 
-/// Everyone who owes you, with their total. One tap marks someone paid back.
+/// Everyone who owes you, with their total. "Paid" moves a person to
+/// "Paid back" (kept for 7 days with Undo) instead of making them vanish,
+/// so a mis-tap is easy to fix.
 struct OwedView: View {
     @Environment(\.modelContext) private var context
-    @Query(filter: #Predicate<SplitShare> { !$0.isPaid }) private var unpaid: [SplitShare]
+    @Query(animation: Theme.Motion.standard) private var shares: [SplitShare]
 
     var body: some View {
-        let owed = OwedCalculator.totals(unpaid.compactMap(\.owedShare))
+        let all = shares.compactMap(\.owedShare)
+        let owed = OwedCalculator.totals(all)
+        let paidBack = OwedCalculator.recentlyPaid(all, now: .now)
 
         NavigationStack {
             Group {
-                if owed.isEmpty {
+                if owed.isEmpty && paidBack.isEmpty {
                     Text("Nobody owes you anything.")
                         .font(Theme.Fonts.body)
                         .foregroundStyle(Theme.Colors.textSecondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .transition(.opacity)
                 } else {
                     List {
-                        Section {
-                            ForEach(owed) { person in
-                                row(person)
-                                    .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+                        if !owed.isEmpty {
+                            Section {
+                                ForEach(owed) { person in
+                                    owedRow(person)
+                                        .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+                                }
+                            } header: {
+                                sectionHeader("Total \(MoneyFormatter.string(cents: OwedCalculator.grandTotal(owed)))")
                             }
-                        } header: {
-                            Text("Total \(MoneyFormatter.string(cents: OwedCalculator.grandTotal(owed)))")
-                                .font(Theme.Fonts.sectionHeader)
-                                .foregroundStyle(Theme.Colors.textSecondary)
+                        }
+
+                        if !paidBack.isEmpty {
+                            Section {
+                                ForEach(paidBack) { payback in
+                                    paidBackRow(payback)
+                                        .listRowBackground(CardFill(cornerRadius: Theme.Radius.row))
+                                }
+                            } header: {
+                                sectionHeader("Paid back")
+                            }
                         }
                     }
                     .scrollContentBackground(.hidden)
+                    .transition(.opacity)
                 }
             }
+            .animation(Theme.Motion.standard, value: owed.isEmpty && paidBack.isEmpty)
             .appBackground()
             .navigationTitle("Owed")
         }
     }
 
-    private func row(_ person: PersonOwed) -> some View {
-        HStack(spacing: Theme.Spacing.m) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                Text(person.name)
-                    .font(Theme.Fonts.body)
-                    .foregroundStyle(Theme.Colors.textPrimary)
-                Text(person.paymentCount == 1 ? "1 payment" : "\(person.paymentCount) payments")
+    /// Name and total, then what it's for:
+    ///   Sam                  $55.00  [Paid]
+    ///   Padel Club   $30.00
+    ///   Grill'd      $25.00
+    private func owedRow(_ person: PersonOwed) -> some View {
+        HStack(alignment: .top, spacing: Theme.Spacing.m) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                HStack {
+                    Text(person.name)
+                        .font(Theme.Fonts.body)
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: Theme.Spacing.s)
+                    Text(MoneyFormatter.string(cents: person.totalCents))
+                        .font(Theme.Fonts.rowAmount)
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                        .contentTransition(.numericText())
+                }
+                ForEach(Array(person.items.enumerated()), id: \.offset) { _, item in
+                    HStack {
+                        Text(item.label)
+                            .lineLimit(1)
+                        Spacer(minLength: Theme.Spacing.s)
+                        Text(MoneyFormatter.string(cents: item.amountCents))
+                            .monospacedDigit()
+                    }
                     .font(Theme.Fonts.secondary)
                     .foregroundStyle(Theme.Colors.textSecondary)
+                }
             }
-            Spacer()
-            Text(MoneyFormatter.string(cents: person.totalCents))
-                .font(Theme.Fonts.rowAmount)
-                .foregroundStyle(Theme.Colors.textPrimary)
+            .accessibilityElement(children: .combine)
             Button {
-                try? SplitEditor(context: context).markPaidBack(personKey: person.personKey)
+                withAnimation(Theme.Motion.standard) {
+                    _ = try? SplitEditor(context: context).markPaidBack(personKey: person.personKey)
+                }
             } label: {
-                Label("Paid", systemImage: "checkmark")
-                    .font(Theme.Fonts.secondary.weight(.medium))
-                    .foregroundStyle(Theme.Colors.mint)
-                    .padding(.horizontal, Theme.Spacing.m - 4)
-                    .padding(.vertical, Theme.Spacing.xs + 2)
-                    .background(Theme.Colors.chipFill, in: Capsule())
+                ChipLabel(title: "Paid", systemImage: "checkmark")
             }
             .buttonStyle(.borderless)
             .accessibilityLabel("Mark \(person.name) as paid back")
         }
         .padding(.vertical, Theme.Spacing.xs)
     }
+
+    private func paidBackRow(_ payback: PaidBack) -> some View {
+        HStack(spacing: Theme.Spacing.m) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                Text(payback.name)
+                    .font(Theme.Fonts.body)
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                    .lineLimit(1)
+                Text(payback.paidAt.formatted(.relative(presentation: .named)).capitalizedFirst)
+                    .font(Theme.Fonts.secondary)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+            }
+            Spacer(minLength: Theme.Spacing.s)
+            Text(MoneyFormatter.string(cents: payback.totalCents))
+                .font(Theme.Fonts.rowAmount)
+                .foregroundStyle(Theme.Colors.textSecondary)
+            Button {
+                withAnimation(Theme.Motion.standard) {
+                    try? SplitEditor(context: context).undoPaidBack(personKey: payback.personKey, paidAt: payback.paidAt)
+                }
+            } label: {
+                ChipLabel(title: "Undo", systemImage: "arrow.uturn.backward")
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Undo, \(payback.name) still owes you")
+        }
+        .padding(.vertical, Theme.Spacing.xs)
+    }
+
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(Theme.Fonts.sectionHeader)
+            .foregroundStyle(Theme.Colors.textSecondary)
+            .contentTransition(.numericText())
+    }
+}
+
+private extension String {
+    /// "2 minutes ago" -> "2 minutes ago", "now" -> "Now".
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }

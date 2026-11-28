@@ -16,6 +16,7 @@ struct OwedSummaryCard: View {
                 Text(MoneyFormatter.string(cents: OwedCalculator.grandTotal(owed)))
                     .font(Theme.Fonts.rowAmount)
                     .foregroundStyle(Theme.Colors.mint)
+                    .contentTransition(.numericText())
             }
 
             ForEach(owed.prefix(2)) { person in

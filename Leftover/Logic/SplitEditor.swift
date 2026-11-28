@@ -26,10 +26,11 @@ struct SplitEditor {
             else { throw SplitError.invalidShares }
         }
 
-        let previouslyPaid = Set(transaction.splits.compactMap { share -> String? in
-            guard share.isPaid, let key = share.person?.key else { return nil }
-            return "\(key)|\(share.amountCents)"
-        })
+        // Who was already paid back, and when, so editing doesn't undo it.
+        var previouslyPaid: [String: Date] = [:]
+        for share in transaction.splits where share.isPaid {
+            if let key = share.person?.key { previouslyPaid["\(key)|\(share.amountCents)"] = share.paidAt ?? now() }
+        }
         for old in transaction.splits { context.delete(old) }
         try context.save()
 
@@ -39,20 +40,34 @@ struct SplitEditor {
             context.insert(share)
             share.person = person
             share.transaction = transaction
-            if previouslyPaid.contains("\(person.key)|\(input.amountCents)") {
+            if let paidAt = previouslyPaid["\(person.key)|\(input.amountCents)"] {
                 share.isPaid = true
-                share.paidAt = now()
+                share.paidAt = paidAt
             }
         }
         try context.save()
     }
 
-    /// Marks everything this person owes you as paid back.
-    func markPaidBack(personKey: String) throws {
+    /// Marks everything this person owes you as paid back, all with one
+    /// timestamp so the whole payback can be undone together.
+    @discardableResult
+    func markPaidBack(personKey: String) throws -> Date {
+        let stamp = now()
         let shares = try context.fetch(FetchDescriptor<SplitShare>(predicate: #Predicate { !$0.isPaid }))
         for share in shares where share.person?.key == personKey {
             share.isPaid = true
-            share.paidAt = now()
+            share.paidAt = stamp
+        }
+        try context.save()
+        return stamp
+    }
+
+    /// Undoes one payback (e.g. a mis-tap): those shares are owed again.
+    func undoPaidBack(personKey: String, paidAt: Date) throws {
+        let shares = try context.fetch(FetchDescriptor<SplitShare>(predicate: #Predicate { $0.isPaid }))
+        for share in shares where share.person?.key == personKey && share.paidAt == paidAt {
+            share.isPaid = false
+            share.paidAt = nil
         }
         try context.save()
     }

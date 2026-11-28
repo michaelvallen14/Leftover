@@ -34,10 +34,15 @@ struct SplitView: View {
         rows.isEmpty || SplitCalculator.isValid(totalCents: transaction.amountCents, otherShares: shareCents)
     }
 
-    /// Recent people not already in the split, for one-tap adding.
+    /// Saved people not already in the split, for one-tap adding. While you
+    /// type, only names with a word starting with your text ("sa" -> "Sam Wilson").
     private var suggestions: [Person] {
         let added = Set(rows.map { Person.key(for: $0.name) })
-        return Array(knownPeople.filter { !added.contains($0.key) }.prefix(6))
+        let typed = Person.key(for: newName)
+        return Array(knownPeople
+            .filter { !added.contains($0.key) }
+            .filter { typed.isEmpty || $0.key.split(separator: " ").contains { $0.hasPrefix(typed) } || $0.key.hasPrefix(typed) }
+            .prefix(6))
     }
 
     var body: some View {
@@ -71,11 +76,13 @@ struct SplitView: View {
                         }
                     }
                     .onDelete { offsets in
-                        rows.remove(atOffsets: offsets)
-                        rebalanceIfEven()
+                        withAnimation(Theme.Motion.standard) {
+                            rows.remove(atOffsets: offsets)
+                            rebalanceIfEven()
+                        }
                     }
 
-                    TextField("Add a name", text: $newName)
+                    TextField(knownPeople.isEmpty ? "Add a name" : "Add a name (saved for next time)", text: $newName)
                         .textInputAutocapitalization(.words)
                         .submitLabel(.done)
                         .focused($addingName)
@@ -85,13 +92,10 @@ struct SplitView: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: Theme.Spacing.s) {
                                 ForEach(suggestions) { person in
-                                    Button(person.name) { add(person.name) }
-                                        .font(Theme.Fonts.secondary)
-                                        .foregroundStyle(Theme.Colors.mint)
-                                        .padding(.horizontal, Theme.Spacing.m - 4)
-                                        .padding(.vertical, Theme.Spacing.xs + 2)
-                                        .background(Theme.Colors.chipFill, in: Capsule())
-                                        .buttonStyle(.borderless)
+                                    Button { add(person.name) } label: {
+                                        ChipLabel(title: person.name)
+                                    }
+                                    .buttonStyle(.borderless)
                                 }
                             }
                         }
@@ -104,7 +108,7 @@ struct SplitView: View {
 
                 if !rows.isEmpty {
                     Section {
-                        Toggle("Split evenly, including me", isOn: $splitEvenly)
+                        Toggle("Split evenly, including me", isOn: $splitEvenly.animation(Theme.Motion.standard))
                             .tint(Theme.Colors.mint)
                             .onChange(of: splitEvenly) { rebalanceIfEven() }
                         HStack {
@@ -112,6 +116,8 @@ struct SplitView: View {
                             Spacer()
                             Text(MoneyFormatter.string(cents: myShareCents))
                                 .font(Theme.Fonts.rowAmount)
+                                .contentTransition(.numericText())
+                                .animation(Theme.Motion.standard, value: myShareCents)
                         }
                         .foregroundStyle(Theme.Colors.textPrimary)
                     } footer: {
@@ -178,9 +184,11 @@ struct SplitView: View {
         guard !trimmed.isEmpty,
               !rows.contains(where: { Person.key(for: $0.name) == Person.key(for: trimmed) })
         else { newName = ""; return }
-        rows.append(Row(name: trimmed, amountText: ""))
+        withAnimation(Theme.Motion.standard) {
+            rows.append(Row(name: trimmed, amountText: ""))
+            rebalanceIfEven()
+        }
         newName = ""
-        if splitEvenly { rebalanceIfEven() }
     }
 
     private func rebalanceIfEven() {

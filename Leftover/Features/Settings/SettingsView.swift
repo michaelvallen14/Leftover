@@ -32,6 +32,7 @@ struct SettingsView: View {
                         .foregroundStyle(Theme.Colors.textPrimary)
                     if splitRemindersEnabled {
                         amountRow("For taps over", text: $thresholdText, field: .threshold)
+                            .transition(.opacity)
                     }
                 } footer: {
                     Text(permissionDenied
@@ -45,6 +46,8 @@ struct SettingsView: View {
             .scrollDismissesKeyboard(.interactively)
             .appBackground()
             .navigationTitle("Settings")
+            .animation(Theme.Motion.standard, value: splitRemindersEnabled)
+            .animation(Theme.Motion.standard, value: permissionDenied)
             .onAppear(perform: refreshFields)
             .onChange(of: budgetText) { save(budgetText, into: $budgetCents) }
             .onChange(of: thresholdText) { save(thresholdText, into: $splitThresholdCents) }

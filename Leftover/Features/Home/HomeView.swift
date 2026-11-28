@@ -8,7 +8,7 @@ struct HomeView: View {
     let onSeeAllOwed: () -> Void
 
     @Query private var transactions: [Transaction]
-    @Query(filter: #Predicate<SplitShare> { !$0.isPaid }) private var unpaidShares: [SplitShare]
+    @Query(filter: #Predicate<SplitShare> { !$0.isPaid }, animation: Theme.Motion.standard) private var unpaidShares: [SplitShare]
     @AppStorage(AppSettings.Key.weeklyBudgetCents, store: AppSettings.store)
     private var budgetCents = AppSettings.defaultWeeklyBudgetCents
     @AppStorage(AppSettings.Key.lastCaption) private var lastCaption = ""
@@ -22,7 +22,7 @@ struct HomeView: View {
         self.onSeeAllOwed = onSeeAllOwed
         // Only this week's transactions are needed.
         let weekStart = BudgetWeek(containing: .now).start
-        _transactions = Query(filter: #Predicate<Transaction> { $0.date >= weekStart })
+        _transactions = Query(filter: #Predicate<Transaction> { $0.date >= weekStart }, animation: Theme.Motion.standard)
     }
 
     var body: some View {
@@ -43,8 +43,10 @@ struct HomeView: View {
                     TopCategoriesCard(totals: summary.topCategories)
                     if !owed.isEmpty {
                         OwedSummaryCard(owed: owed, onSeeAll: onSeeAllOwed)
+                            .transition(.opacity)
                     }
                 }
+                .animation(Theme.Motion.standard, value: owed.isEmpty)
                 .padding(.horizontal, Theme.Spacing.l)
                 .padding(.vertical, Theme.Spacing.m)
             }
@@ -62,11 +64,17 @@ struct HomeView: View {
     private func avatarRow(_ mood: AvatarMood) -> some View {
         HStack(spacing: Theme.Spacing.s) {
             AvatarView(mood: mood)
+                .id(mood)
+                .transition(.opacity)
             Text(caption)
                 .font(Theme.Fonts.secondary)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .lineLimit(2)
+                .id(caption)
+                .transition(.opacity)
         }
+        .animation(Theme.Motion.standard, value: mood)
+        .animation(Theme.Motion.standard, value: caption)
         .accessibilityElement(children: .combine)
     }
 
@@ -82,10 +90,13 @@ struct HomeView: View {
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
+                .contentTransition(.numericText(countsDown: summary.remainingCents < 0))
             Text("\(MoneyFormatter.string(cents: summary.spentCents)) spent · \(days)")
                 .font(Theme.Fonts.secondary.monospacedDigit())
                 .foregroundStyle(Theme.Colors.textSecondary)
+                .contentTransition(.numericText())
         }
+        .animation(Theme.Motion.standard, value: summary.spentCents)
         .accessibilityElement(children: .combine)
     }
 

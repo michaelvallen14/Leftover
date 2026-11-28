@@ -15,6 +15,8 @@ struct BudgetProgressBar: View {
             }
         }
         .frame(height: Theme.Size.progressBarHeight)
+        .animation(Theme.Motion.standard, value: fraction)
+        .animation(Theme.Motion.standard, value: mood)
         .accessibilityElement()
         .accessibilityLabel("Budget used")
         .accessibilityValue(fraction.isFinite ? "\(Int((fraction * 100).rounded())) percent" : "over budget")

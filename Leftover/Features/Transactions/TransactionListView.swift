@@ -6,7 +6,7 @@ import SwiftData
 struct TransactionListView: View {
     @Environment(\.modelContext) private var context
     @Environment(AppRouter.self) private var router
-    @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
+    @Query(sort: \Transaction.date, order: .reverse, animation: Theme.Motion.standard) private var transactions: [Transaction]
 
     @State private var formMode: TransactionFormView.Mode?
     @State private var pendingDelete: Transaction?
@@ -23,10 +23,13 @@ struct TransactionListView: View {
                         .font(Theme.Fonts.body)
                         .foregroundStyle(Theme.Colors.textSecondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .transition(.opacity)
                 } else {
                     list(grouping)
+                        .transition(.opacity)
                 }
             }
+            .animation(Theme.Motion.standard, value: grouping.isEmpty)
             .appBackground()
             .navigationTitle("Transactions")
             .toolbar {
@@ -43,7 +46,9 @@ struct TransactionListView: View {
                 titleVisibility: .visible,
                 presenting: pendingDelete
             ) { transaction in
-                Button("Delete", role: .destructive) { try? logger.delete(transaction) }
+                Button("Delete", role: .destructive) {
+                    withAnimation(Theme.Motion.standard) { try? logger.delete(transaction) }
+                }
             }
         }
     }

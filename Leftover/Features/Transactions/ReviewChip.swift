@@ -22,14 +22,10 @@ struct ReviewChip: View {
     }
 
     private func chip(title: String, systemImage: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .font(Theme.Fonts.secondary.weight(.medium))
-                .foregroundStyle(Theme.Colors.mint)
-                .padding(.horizontal, Theme.Spacing.m - 4)
-                .padding(.vertical, Theme.Spacing.xs + 2)
-                .background(Theme.Colors.chipFill, in: Capsule())
-                .contentShape(Capsule())
+        Button {
+            withAnimation(Theme.Motion.standard, action)
+        } label: {
+            ChipLabel(title: title, systemImage: systemImage)
         }
         .buttonStyle(.borderless)
     }

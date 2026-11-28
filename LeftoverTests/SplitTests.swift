@@ -42,6 +42,24 @@ struct OwedCalculatorTests {
     func allPaid() {
         #expect(OwedCalculator.totals([share("sam", 2_000, paid: true)]).isEmpty)
     }
+
+    @Test("Paybacks stay listed for 7 days, one entry per tap of Paid, newest first")
+    func recentlyPaid() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let today = now.addingTimeInterval(-3_600)
+        let lastWeek = now.addingTimeInterval(-6 * 86_400)
+        let tooOld = now.addingTimeInterval(-8 * 86_400)
+        var shares = [
+            share("sam", 2_000, paid: true), share("sam", 1_000, paid: true),
+            share("alex", 4_000, paid: true), share("jo", 900, paid: true), share("kim", 300),
+        ]
+        shares[0].paidAt = today; shares[1].paidAt = today
+        shares[2].paidAt = lastWeek; shares[3].paidAt = tooOld
+
+        let result = OwedCalculator.recentlyPaid(shares, now: now)
+        #expect(result.map(\.name) == ["Sam", "Alex"])
+        #expect(result.map(\.totalCents) == [3_000, 4_000])
+    }
 }
 
 struct SplitPromptTests {
@@ -114,6 +132,19 @@ struct GroupPaymentTests {
         #expect(try context.fetchCount(FetchDescriptor<Person>()) == 2)
     }
 
+    @Test("Owed shows what it's for: Padel $30 + Grill'd $25 = $55")
+    func owedBreakdown() throws {
+        let editor = SplitEditor(context: context)
+        try TransactionLogger(context: context).addManual(merchant: "Padel Club", amountCents: 6_000, date: now.addingTimeInterval(-86_400))
+        let padel = try #require(try context.fetch(FetchDescriptor<Transaction>()).first { $0.merchant == "Padel Club" })
+        try editor.saveSplit(for: padel, shares: [.init(name: "Sam", amountCents: 3_000)])
+        try editor.saveSplit(for: try dinner(5_000), shares: [.init(name: "Sam", amountCents: 2_500)])
+
+        let sam = try #require(try owed().first)
+        #expect(sam.items == [OwedItem(label: "Padel Club", amountCents: 3_000), OwedItem(label: "Grill'd", amountCents: 2_500)])
+        #expect(sam.totalCents == 5_500)
+    }
+
     @Test("Marking someone paid back clears only them")
     func markPaid() throws {
         try SplitEditor(context: context).saveSplit(for: try dinner(), shares: [
@@ -121,6 +152,26 @@ struct GroupPaymentTests {
         ])
         try SplitEditor(context: context).markPaidBack(personKey: Person.key(for: "Sam"))
         #expect(try owed().map(\.name) == ["Alex"])
+    }
+
+    @Test("Undo after a mis-tap: they owe you again, and only that payback is undone")
+    func undoPaidBack() throws {
+        var clock = now
+        let editor = SplitEditor(context: context, now: { clock })
+        try editor.saveSplit(for: try dinner(), shares: [.init(name: "Sam", amountCents: 2_000)])
+        let firstPayback = try editor.markPaidBack(personKey: Person.key(for: "Sam"))
+
+        clock = now.addingTimeInterval(60)
+        try editor.saveSplit(for: try dinner(), shares: [.init(name: "Sam", amountCents: 1_000)])
+        let secondPayback = try editor.markPaidBack(personKey: Person.key(for: "Sam"))
+        #expect(try owed().isEmpty)
+
+        try editor.undoPaidBack(personKey: Person.key(for: "Sam"), paidAt: secondPayback)
+        #expect(try owed().first?.totalCents == 1_000)
+
+        let all = try context.fetch(FetchDescriptor<SplitShare>()).compactMap(\.owedShare)
+        let stillPaid = OwedCalculator.recentlyPaid(all, now: clock)
+        #expect(stillPaid.map(\.paidAt) == [firstPayback])
     }
 
     @Test("Paying back doesn't change my share of the budget")

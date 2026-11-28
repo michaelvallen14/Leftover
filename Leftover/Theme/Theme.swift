@@ -117,6 +117,44 @@ enum Theme {
     }
 }
 
+// MARK: - Motion
+
+extension Theme {
+    /// One calm animation used everywhere, so changes glide instead of jump.
+    /// Transitions are fades and in-place changes (no big slides), which stay
+    /// comfortable with Reduce Motion on.
+    enum Motion {
+        static let standard = Animation.smooth(duration: 0.35)
+    }
+}
+
+// MARK: - Chip
+
+/// The small tinted capsule used for one-tap actions ("✓ Groceries",
+/// "Paid", "Undo", recent names). Never wraps or squashes.
+struct ChipLabel: View {
+    let title: String
+    var systemImage: String?
+
+    var body: some View {
+        Group {
+            if let systemImage {
+                Label(title, systemImage: systemImage)
+            } else {
+                Text(title)
+            }
+        }
+        .font(Theme.Fonts.secondary.weight(.medium))
+        .foregroundStyle(Theme.Colors.mint)
+        .lineLimit(1)
+        .padding(.horizontal, Theme.Spacing.m - 4)
+        .padding(.vertical, Theme.Spacing.xs + 2)
+        .background(Theme.Colors.chipFill, in: Capsule())
+        .contentShape(Capsule())
+        .fixedSize()
+    }
+}
+
 // MARK: - Background
 
 /// One static, full-screen gradient with two soft, blurred shapes for depth.
