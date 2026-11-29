@@ -194,7 +194,7 @@ struct ChipLabel: View {
 /// Where the soft colour "splash" sits. Each tab has its own spot, so the
 /// tabs feel different while staying one app.
 enum Splash: Hashable {
-    case home, transactions, owed, settings
+    case home, transactions, history, owed, settings
     /// Sheets, pushed screens and widgets.
     case standard
 
@@ -202,6 +202,7 @@ enum Splash: Hashable {
         switch self {
         case .home: SplashShape(x: 0.92, y: 0.80, radius: 0.62, rotation: -0.45)          // behind the cards, away from the hero number
         case .transactions: SplashShape(x: 0.06, y: 0.07, radius: 0.55, rotation: 0.55)   // top left, behind the title
+        case .history: SplashShape(x: 0.95, y: -0.02, radius: 0.5, rotation: -0.6)       // top right, behind Lefty, clear of the chart
         case .owed: SplashShape(x: 1.02, y: 0.42, radius: 0.52, rotation: 1.2)            // off the right edge
         case .settings: SplashShape(x: 0.50, y: 1.02, radius: 0.70, rotation: 0)          // rising from the bottom
         case .standard: SplashShape(x: 0.90, y: 0.02, radius: 0.45, rotation: -0.7)

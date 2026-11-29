@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// The app's root: four tabs using the system TabView, which becomes
+/// The app's root: five tabs using the system TabView, which becomes
 /// Liquid Glass automatically on iOS 26.
 struct ContentView: View {
     @Environment(AppRouter.self) private var router
@@ -18,6 +18,9 @@ struct ContentView: View {
             }
             Tab("Transactions", systemImage: "list.bullet", value: AppRouter.Tab.transactions) {
                 TransactionListView()
+            }
+            Tab("History", systemImage: "chart.xyaxis.line", value: AppRouter.Tab.history) {
+                HistoryView()
             }
             Tab("Owed", systemImage: "person.2", value: AppRouter.Tab.owed) {
                 OwedView()

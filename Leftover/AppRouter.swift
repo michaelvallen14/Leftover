@@ -8,7 +8,7 @@ final class AppRouter {
     static let shared = AppRouter()
 
     enum Tab: Hashable {
-        case home, transactions, owed, settings
+        case home, transactions, history, owed, settings
     }
 
     struct SplitRequest: Identifiable, Equatable {
