@@ -65,3 +65,31 @@ struct AmountParserTests {
         #expect(AmountParser.cents(from: Decimal(string: "19.99")!) == 1999)
     }
 }
+
+struct AmountInputTests {
+    @Test("Only digits and one decimal point get through", arguments: [
+        ("kill", ""),
+        ("12abc.5x", "12.5"),
+        ("$1,234.50", "1234.50"),  // pasted with a thousands comma
+        ("1,234", "1234"),
+        ("12,", "12."),            // typing a decimal comma
+        ("12.345", "12.34"),       // at most 2 decimal places
+        ("1.2.3", "1.23"),         // only the first point counts
+        (".5", "0.5"),
+        ("12,50", "12.50"),        // decimal-comma keypads
+        ("850", "850"),
+        ("", ""),
+        ("12345678901", "1234567"),// at most 7 whole digits
+        ("٣٤", ""),                // non-ASCII digits are dropped
+    ])
+    func sanitise(input: String, expected: String) {
+        #expect(AmountInput.sanitise(input) == expected)
+    }
+
+    @Test("Clean amounts are left exactly as typed")
+    func untouched() {
+        for text in ["0", "0.", "12.", "12.5", "1750.00"] {
+            #expect(AmountInput.sanitise(text) == text)
+        }
+    }
+}

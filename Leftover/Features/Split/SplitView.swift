@@ -76,7 +76,7 @@ struct SplitView: View {
                                 .foregroundStyle(Theme.Colors.textPrimary)
                             Spacer()
                             TextField("0.00", text: amountBinding(for: row.id))
-                                .keyboardType(.decimalPad)
+                                .amountInput(amountBinding(for: row.id))
                                 .multilineTextAlignment(.trailing)
                                 .font(Theme.Fonts.rowAmount)
                                 .foregroundStyle(Theme.Colors.textPrimary)

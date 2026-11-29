@@ -148,7 +148,7 @@ struct SettingsView: View {
                 .foregroundStyle(Theme.Colors.textPrimary)
             Spacer()
             TextField("0", text: text)
-                .keyboardType(.decimalPad)
+                .amountInput(text)
                 .multilineTextAlignment(.trailing)
                 .font(Theme.Fonts.rowAmount)
                 .foregroundStyle(Theme.Colors.textPrimary)

@@ -50,7 +50,7 @@ struct RecurringFormView: View {
                         Text("Amount")
                         Spacer()
                         TextField("0.00", text: $amountText)
-                            .keyboardType(.decimalPad)
+                            .amountInput($amountText)
                             .multilineTextAlignment(.trailing)
                             .font(Theme.Fonts.rowAmount)
                             .focused($focusedField, equals: .amount)

@@ -48,7 +48,7 @@ struct TransactionFormView: View {
                         .font(Theme.Fonts.amountEntry)
                         .foregroundStyle(Theme.Colors.textPrimary)
                         .multilineTextAlignment(.center)
-                        .keyboardType(.decimalPad)
+                        .amountInput($amountText)
                         .focused($focusedField, equals: .amount)
                         .accessibilityLabel("Amount")
                 }
