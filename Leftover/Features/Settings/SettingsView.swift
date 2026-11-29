@@ -72,6 +72,12 @@ struct SettingsView: View {
                             SetupGuideRow(guide: guide)
                         }
                     }
+                    NavigationLink {
+                        WeekCatchUpView()
+                    } label: {
+                        Text("Catch up on this week")
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                    }
                     Button("Run setup again") { AppRouter.shared.isShowingOnboarding = true }
                         .foregroundStyle(Theme.Colors.textPrimary)
                     Toggle("“Split it?” reminder", isOn: reminderToggle)

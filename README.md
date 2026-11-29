@@ -39,6 +39,7 @@ I use it every day. It's also a small end-to-end data pipeline: raw, messy input
 | **Recurring payments** | Rent, wifi and subscriptions log themselves when due, catching up missed ones, never twice |
 | **Lefty** | An original avatar named after Leftover: a glowing aurora orb with a bold line-drawn face (its "L" nose is the L in Leftover). It goes happy → unsure → sad → angry, changing colour as the weekly budget runs out, with rotating captions |
 | **Wallpapers** | Four built-in wallpapers or your own photo, behind Liquid Glass cards. Photos are blurred on device, and the app dims each wallpaper just enough to keep all text at WCAG AA |
+| **Catch up on this week** | Started mid-week? Pick screenshots of your bank's transaction list and Leftover finds what you spent since Monday, skips money in and anything already logged, and lets you tick what to add |
 | **First-launch setup** | New users get a short welcome: a weekly budget suggested from their take-home pay and bills (Saver, Balanced or Relaxed, each with its monthly saving), the Shortcuts automations, reminders and wallpaper. Existing users skip it, and it can be replayed from Settings |
 | **Widgets** | Home Screen (small, medium) and Lock Screen widgets, with tinted and clear styles supported. Tap to add a transaction |
 
@@ -114,7 +115,7 @@ Tested on real Revolut and CommBank screenshots, and every transfer was read cor
 - **Vision**: on-device text recognition
 - **UserNotifications**: the optional "Split it?" reminder with an action button
 - **Claude API** (`claude-opus-5-5`): structured outputs for categorisation and the screenshot fallback
-- **Swift Testing**: 154 unit tests
+- **Swift Testing**: 169 unit tests
 - **Metal**: a small shader for the fluted-glass look on the mint wallpaper
 - **Core Image**: blurring a wallpaper photo once, on device
 - **No dependencies.** No third-party packages and no backend.
@@ -187,4 +188,4 @@ The same steps are in the app under **Settings → Set up Apple Pay logging**. i
 
 - All data is stored on the device in SwiftData. There's no account, no sync and no analytics.
 - Screenshots are read on device and never stored or uploaded. Only a content hash is kept, so each one is processed once.
-- The Claude API receives merchant names for categorisation and, rarely, the recognised text of a transfer screenshot that couldn't be parsed on device. Nothing else is sent.
+- The Claude API receives merchant names for categorisation; rarely, the recognised text of a transfer screenshot that couldn't be parsed on device; and, only when you use Catch up on this week, the recognised text of the transaction-list screenshots you pick. Images are never sent.

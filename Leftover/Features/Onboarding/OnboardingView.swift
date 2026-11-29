@@ -20,6 +20,7 @@ struct OnboardingView: View {
 
     @State private var step: Step = .welcome
     @State private var openGuide: SetupGuide?
+    @State private var showingCatchUp = false
     @State private var showingWallpaper = false
     @State private var showingWidgetHelp = false
 
@@ -51,6 +52,12 @@ struct OnboardingView: View {
         .appBackground(.home, glides: true)
         .animation(reduceMotion ? .default : Theme.Motion.splash, value: step)
         .interactiveDismissDisabled()
+        .sheet(isPresented: $showingCatchUp) {
+            NavigationStack {
+                WeekCatchUpView()
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { showingCatchUp = false } } }
+            }
+        }
         .sheet(item: $openGuide) { guide in
             NavigationStack {
                 SetupGuideView(guide: guide)
@@ -113,6 +120,15 @@ struct OnboardingView: View {
             Spacer()
             ForEach(SetupGuide.allCases) { guide in
                 SetupGuideCard(guide: guide) { openGuide = guide }
+            }
+            // Started mid-week? Offer to add what was spent since Monday.
+            if WeekCatchUp.isWorthOffering(now: .now) {
+                Button { showingCatchUp = true } label: {
+                    Label("Already spent since Monday? Catch up", systemImage: "arrow.counterclockwise")
+                        .font(Theme.Fonts.body.weight(.semibold))
+                        .foregroundStyle(Theme.Colors.mint)
+                        .frame(minHeight: 44)
+                }
             }
             loggingCard(
                 color: CategoryCatalog.builtInColor(.other), symbol: "mic",
