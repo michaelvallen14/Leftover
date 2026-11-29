@@ -9,24 +9,55 @@ struct WeekCatchUpImporter {
     let extractor: HistoryExtracting
     var now: () -> Date = { .now }
 
-    /// Text is recognised on the phone; only that text goes to the extractor.
-    func read(images: [Data]) async throws -> [WeekCatchUp.Candidate] {
+    /// What reading found, and how many screenshots couldn't be read.
+    struct Result: Equatable {
+        let candidates: [WeekCatchUp.Candidate]
+        let unreadScreenshots: Int
+    }
+
+    /// Text is recognised on the phone; only that text goes to the extractor,
+    /// a few screenshots per request (see `WeekCatchUp.batches`), all at once.
+    /// One failed batch doesn't lose the others.
+    func read(images: [Data], progress: @escaping @MainActor (Int, Int) -> Void = { _, _ in }) async throws -> Result {
         var pages: [String] = []
-        for image in images {
+        for (index, image) in images.enumerated() {
+            progress(index + 1, images.count)
             let lines = try await recognizer.recognizeText(in: image)
             if !lines.isEmpty { pages.append(lines.joined(separator: "\n")) }
         }
-        guard !pages.isEmpty else { return [] }
+        guard !pages.isEmpty else { return Result(candidates: [], unreadScreenshots: 0) }
 
         let today = now()
-        let items = try await extractor.extractHistory(fromPages: pages, today: today)
+        let extractor = self.extractor
+        let batches = WeekCatchUp.batches(pageCount: pages.count)
+        var items: [WeekCatchUp.HistoryItem] = []
+        var readPages = Set<Int>()
+
+        await withTaskGroup(of: (Range<Int>, [WeekCatchUp.HistoryItem]?).self) { group in
+            for range in batches {
+                let batch = Array(pages[range])
+                group.addTask {
+                    (range, try? await extractor.extractHistory(fromPages: batch, today: today))
+                }
+            }
+            for await (range, found) in group {
+                guard let found else { continue }
+                items += found
+                readPages.formUnion(range)
+            }
+        }
+        // A screenshot is read if any batch it was in came back.
+        let unread = pages.count - readPages.count
+        if readPages.isEmpty { throw ClaudeAPI.APIError.unexpectedResponse }
+
         let weekStart = BudgetWeek(containing: today).start
         let saved = try context.fetch(FetchDescriptor<Transaction>(predicate: #Predicate { $0.date >= weekStart }))
-        return WeekCatchUp.candidates(
+        let candidates = WeekCatchUp.candidates(
             from: items,
             existing: saved.map { WeekCatchUp.Existing(amountCents: $0.amountCents, date: $0.date) },
             now: today
         )
+        return Result(candidates: candidates, unreadScreenshots: unread)
     }
 
     /// Adds the payments the user kept ticked. They count toward the budget

@@ -9,7 +9,7 @@ struct WeekCatchUpView: View {
     private enum Stage: Equatable {
         case start
         case reading
-        case review([WeekCatchUp.Candidate])
+        case review([WeekCatchUp.Candidate], unread: Int)
         case added(Int)
         case problem(String)
     }
@@ -20,6 +20,7 @@ struct WeekCatchUpView: View {
     @State private var stage: Stage = .start
     @State private var picked: [PhotosPickerItem] = []
     @State private var ticked: Set<Int> = []
+    @State private var readingText = "Reading your screenshots…"
 
     var body: some View {
         ScrollView {
@@ -27,7 +28,7 @@ struct WeekCatchUpView: View {
                 switch stage {
                 case .start: start
                 case .reading: reading
-                case .review(let candidates): review(candidates)
+                case .review(let candidates, let unread): review(candidates, unread: unread)
                 case .added(let count): added(count)
                 case .problem(let message): problem(message)
                 }
@@ -55,6 +56,7 @@ struct WeekCatchUpView: View {
             .padding(Theme.Spacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(CardFill(cornerRadius: Theme.Radius.card))
+            tip
             Text("The text on the screenshots (not the images) is sent to Claude to read the list. You check everything before it's added.")
                 .font(Theme.Fonts.secondary)
                 .foregroundStyle(Theme.Colors.textSecondary)
@@ -68,15 +70,27 @@ struct WeekCatchUpView: View {
             ProgressView()
                 .controlSize(.large)
                 .padding(.top, Theme.Spacing.xl)
-            Text("Reading your screenshots…")
+            Text(readingText)
+                .contentTransition(.numericText())
                 .font(Theme.Fonts.body)
                 .foregroundStyle(Theme.Colors.textSecondary)
         }
         .frame(maxWidth: .infinity)
     }
 
-    private func review(_ candidates: [WeekCatchUp.Candidate]) -> some View {
+    private func review(_ candidates: [WeekCatchUp.Candidate], unread: Int) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            if unread > 0 {
+                Label(unread == 1
+                      ? "1 screenshot couldn't be read. Try it again on its own."
+                      : "\(unread) screenshots couldn't be read. Try them again, a few at a time.",
+                      systemImage: "exclamationmark.triangle")
+                    .font(Theme.Fonts.secondary)
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                    .padding(Theme.Spacing.m - 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(CardFill(cornerRadius: Theme.Radius.row))
+            }
             if candidates.isEmpty {
                 LeftyBubble(text: "I couldn't find any payments since Monday on those screenshots. Try ones that show the dates.")
             } else {
@@ -153,6 +167,22 @@ struct WeekCatchUpView: View {
         LeftyBubble(text: message)
     }
 
+    /// Readable screenshots are what make this work.
+    private var tip: some View {
+        Label {
+            Text("Make sure every payment's **name and amount** are fully on screen, not cut off at the top or bottom. Up to 10 screenshots.")
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "lightbulb")
+                .foregroundStyle(Theme.Colors.mint)
+        }
+        .font(Theme.Fonts.secondary)
+        .foregroundStyle(Theme.Colors.textPrimary)
+        .padding(Theme.Spacing.m - 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(CardFill(cornerRadius: Theme.Radius.row))
+    }
+
     private func hint(_ number: String, _ text: String) -> some View {
         HStack(spacing: Theme.Spacing.m - 4) {
             Text(number)
@@ -176,7 +206,7 @@ struct WeekCatchUpView: View {
                 PhotosPicker(selection: $picked, maxSelectionCount: 10, matching: .screenshots) {
                     buttonLabel("Choose screenshots", systemImage: "photo.on.rectangle")
                 }
-            case .review(let candidates) where !candidates.isEmpty:
+            case .review(let candidates, _) where !candidates.isEmpty:
                 Button { add(candidates) } label: {
                     buttonLabel(ticked.count == 1 ? "Add 1 payment" : "Add \(ticked.count) payments", systemImage: "plus")
                 }
@@ -216,6 +246,7 @@ struct WeekCatchUpView: View {
             return
         }
         stage = .reading
+        readingText = "Reading your screenshots…"
         var images: [Data] = []
         for item in picked {
             if let data = try? await item.loadTransferable(type: Data.self) { images.append(data) }
@@ -223,11 +254,13 @@ struct WeekCatchUpView: View {
         picked = []
         do {
             let importer = WeekCatchUpImporter(context: context, extractor: ClaudeHistoryClient(apiKey: key))
-            let found = try await importer.read(images: images)
-            ticked = Set(found.filter { !$0.alreadyLogged }.map(\.id))
-            stage = .review(found)
+            let result = try await importer.read(images: images) { done, total in
+                readingText = total > 1 ? "Reading \(done) of \(total)…" : "Reading your screenshot…"
+            }
+            ticked = Set(result.candidates.filter { !$0.alreadyLogged }.map(\.id))
+            stage = .review(result.candidates, unread: result.unreadScreenshots)
         } catch {
-            stage = .problem("I couldn't read those screenshots. Check your connection and try again.")
+            stage = .problem("I couldn't read those screenshots. Check your connection, then try again with a few at a time.")
         }
     }
 

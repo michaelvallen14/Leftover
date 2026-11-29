@@ -70,6 +70,24 @@ nonisolated enum WeekCatchUp {
         return result
     }
 
+    /// Splits screenshots into small requests: 3 per batch, each batch also
+    /// repeating the last screenshot of the one before, so a date header at
+    /// the bottom of one screenshot still applies to the payments continuing
+    /// on the next. Lines read twice are removed by `candidates`.
+    /// 8 screenshots -> 0..<3, 2..<5, 4..<7, 6..<8.
+    static func batches(pageCount: Int, size: Int = 3) -> [Range<Int>] {
+        guard pageCount > 0, size > 1 else { return [] }
+        var result: [Range<Int>] = []
+        var start = 0
+        while true {
+            let end = min(start + size, pageCount)
+            result.append(start..<end)
+            if end == pageCount { break }
+            start = end - 1
+        }
+        return result
+    }
+
     /// True from Tuesday on: there's an earlier part of the week to catch up.
     static func isWorthOffering(now: Date, calendar: Calendar = BudgetWeek.mondayCalendar()) -> Bool {
         calendar.startOfDay(for: now) > BudgetWeek(containing: now, calendar: calendar).start

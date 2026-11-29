@@ -1,13 +1,14 @@
 import Foundation
 
-/// Reads a bank's transaction list from screenshot text.
-protocol HistoryExtracting {
+/// Reads a bank's transaction list from screenshot text. Safe to call from
+/// background tasks, so several batches can be read at once.
+nonisolated protocol HistoryExtracting: Sendable {
     func extractHistory(fromPages pages: [String], today: Date) async throws -> [WeekCatchUp.HistoryItem]
 }
 
 /// Used only when the user chooses "Catch up on this week" and picks
 /// screenshots. Only the recognised TEXT is sent, never the images.
-struct ClaudeHistoryClient: HistoryExtracting {
+nonisolated struct ClaudeHistoryClient: HistoryExtracting {
     let apiKey: String
     var session: URLSession = .shared
 

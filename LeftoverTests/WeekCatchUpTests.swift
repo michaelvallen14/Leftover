@@ -105,7 +105,7 @@ struct WeekCatchUpImporterTests {
             extractor: FakeHistory(items: [item("COLES 0832 CARLTON", 4_210, 23), item("Rosa Okafor", 2_000, 24)]),
             now: { now }
         )
-        let found = try await importer.read(images: [Data([1])])
+        let found = try await importer.read(images: [Data([1])]).candidates
         #expect(found.count == 2)
         try WeekCatchUpImporter.add(found, context: context)
 
@@ -118,5 +118,68 @@ struct WeekCatchUpImporterTests {
         let summary = BudgetCalculator.summary(entries: saved.map { $0.budgetEntry(CategoryCatalog()) },
                                                budgetCents: 85_000, now: now, calendar: calendar)
         #expect(summary.spentCents == 6_210)
+    }
+}
+
+struct BatchTests {
+    @Test("3 per request, each repeating the last of the one before")
+    func batches() {
+        #expect(WeekCatchUp.batches(pageCount: 8) == [0..<3, 2..<5, 4..<7, 6..<8])
+        #expect(WeekCatchUp.batches(pageCount: 3) == [0..<3])
+        #expect(WeekCatchUp.batches(pageCount: 1) == [0..<1])
+        #expect(WeekCatchUp.batches(pageCount: 0).isEmpty)
+    }
+
+    @Test("Every screenshot is in at least one batch, and no batch is too big")
+    func coverage() {
+        for count in 1...20 {
+            let batches = WeekCatchUp.batches(pageCount: count)
+            #expect(Set(batches.flatMap { Array($0) }) == Set(0..<count))
+            #expect(batches.allSatisfy { $0.count <= 3 })
+        }
+    }
+}
+
+/// Fails for any batch containing screenshot text "bad".
+private final class FlakyHistory: HistoryExtracting, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _calls = 0
+    var calls: Int { lock.withLock { _calls } }
+    func extractHistory(fromPages pages: [String], today: Date) async throws -> [WeekCatchUp.HistoryItem] {
+        lock.withLock { _calls += 1 }
+        if pages.contains("bad") { throw ClaudeAPI.APIError.unexpectedResponse }
+        return pages.map { WeekCatchUp.HistoryItem(merchant: "Shop \($0)", amountCents: 1_000, date: date(24), outgoing: true) }
+    }
+}
+
+private struct PageRecognizer: ScreenshotTextRecognizing {
+    func recognizeText(in imageData: Data) async throws -> [String] { [String(decoding: imageData, as: UTF8.self)] }
+}
+
+@MainActor
+struct BatchedImportTests {
+    @Test("8 screenshots go in 4 small requests, not one big one")
+    func eightScreenshots() async throws {
+        let container = try SharedModelContainer.inMemory() // kept alive for the whole test
+        let context = container.mainContext
+        let history = FlakyHistory()
+        let importer = WeekCatchUpImporter(context: context, recognizer: PageRecognizer(), extractor: history, now: { now })
+        let pages = (1...8).map { Data("p\($0)".utf8) }
+        let result = try await importer.read(images: pages)
+        #expect(history.calls == 4)
+        #expect(result.candidates.count == 8) // overlap repeats removed
+        #expect(result.unreadScreenshots == 0)
+    }
+
+    @Test("A failed batch doesn't lose the rest, and is reported")
+    func partialFailure() async throws {
+        let container = try SharedModelContainer.inMemory() // kept alive for the whole test
+        let context = container.mainContext
+        let importer = WeekCatchUpImporter(context: context, recognizer: PageRecognizer(), extractor: FlakyHistory(), now: { now })
+        // Pages: p1 p2 p3 p4 bad p6 -> batches [p1 p2 p3] [p3 p4 bad] [bad p6]
+        let pages = ["p1", "p2", "p3", "p4", "bad", "p6"].map { Data($0.utf8) }
+        let result = try await importer.read(images: pages)
+        #expect(result.candidates.map(\.merchant).sorted() == ["Shop p1", "Shop p2", "Shop p3"])
+        #expect(result.unreadScreenshots == 3) // p4, bad and p6 were only in failed batches
     }
 }
