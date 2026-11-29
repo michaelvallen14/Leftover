@@ -25,7 +25,13 @@ struct AvatarView: View {
             ZStack {
                 Canvas { context, canvas in drawOrb(in: &context, size: canvas.width, time: time) }
                     .widgetAccentable()
-                Canvas { context, canvas in drawFace(in: &context, size: canvas.width, eyesOpen: moving ? Blink.openness(at: time) : 1) }
+                Canvas { context, canvas in
+                    drawFace(
+                        in: &context, size: canvas.width,
+                        eyesOpen: moving ? Blink.openness(at: time) : 1,
+                        pose: moving ? FaceMotion.pose(for: mood, at: time) : FaceMotion.still
+                    )
+                }
             }
             // A gentle float: up and down by 3% of its size, every 4 seconds.
             .offset(y: size * 0.03 * sin(time * 2 * .pi / 4))
@@ -89,24 +95,25 @@ struct AvatarView: View {
 
     /// White lines with a soft glow: bold, rounded brows, tall pill eyes and
     /// the "L" nose (the L in Leftover).
-    private func drawFace(in context: inout GraphicsContext, size s: CGFloat, eyesOpen: Double) {
+    private func drawFace(in context: inout GraphicsContext, size s: CGFloat, eyesOpen: Double, pose: FaceMotion.Pose) {
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * s, y: y * s) }
         let parts: [(Path, StrokeStyle)] = [
-            (browsPath(p), stroke(0.058 * s)),
+            (browsPath(p, innerShift: pose.browInnerShift), stroke(0.058 * s)),
             (eyesPath(p, eyesOpen: eyesOpen), stroke(0.05 * s)),
             (nosePath(p), stroke(0.034 * s)),
         ]
-        let tear = tearPath(p)
+        let tear = tearPath(p).offsetBy(dx: 0, dy: pose.tearDrop * s)
+        let tearShading = GraphicsContext.Shading.color(Theme.Colors.avatarLines.opacity(pose.tearOpacity))
         let white = GraphicsContext.Shading.color(Theme.Colors.avatarLines)
 
         context.drawLayer { glowLayer in
             glowLayer.addFilter(.blur(radius: 0.03 * s))
             glowLayer.opacity = 0.8
             for (path, style) in parts { glowLayer.stroke(path, with: white, style: style) }
-            glowLayer.fill(tear, with: white)
+            glowLayer.fill(tear, with: tearShading)
         }
         for (path, style) in parts { context.stroke(path, with: white, style: style) }
-        context.fill(tear, with: white)
+        context.fill(tear, with: tearShading)
     }
 
     private func stroke(_ width: CGFloat) -> StrokeStyle {
@@ -114,7 +121,9 @@ struct AvatarView: View {
     }
 
     /// Short, thick brows. Their angle carries most of the mood.
-    private func browsPath(_ p: (CGFloat, CGFloat) -> CGPoint) -> Path {
+    /// `innerShift` moves the inner ends: down for an angry huff, up for a
+    /// sad droop (see FaceMotion).
+    private func browsPath(_ p: (CGFloat, CGFloat) -> CGPoint, innerShift: Double) -> Path {
         // (outer y, inner y) for each brow; higher y = lower on the face.
         let (left, right): ((CGFloat, CGFloat), (CGFloat, CGFloat)) = switch mood {
         case .chill: ((0.35, 0.33), (0.35, 0.33))       // level and lifted: relaxed
@@ -124,9 +133,9 @@ struct AvatarView: View {
         }
         var path = Path()
         path.move(to: p(0.31, left.0))
-        path.addLine(to: p(0.43, left.1))
+        path.addLine(to: p(0.43, left.1 + innerShift))
         path.move(to: p(0.69, right.0))
-        path.addLine(to: p(0.57, right.1))
+        path.addLine(to: p(0.57, right.1 + innerShift))
         return path
     }
 
@@ -205,5 +214,41 @@ nonisolated enum Blink {
     /// Shut halfway through, open again at the end.
     private static func curve(_ t: Double) -> Double {
         abs(t - duration / 2) / (duration / 2)
+    }
+}
+
+/// How Lefty's face moves for each mood, as a function of time. Happy and
+/// unsure only blink; sad and angry also move.
+nonisolated enum FaceMotion {
+    struct Pose: Equatable {
+        /// Fraction of the size. Positive pulls the brows' inner ends down
+        /// (angry), negative lifts them (sad).
+        var browInnerShift: Double = 0
+        /// How far the tear has rolled down, as a fraction of the size.
+        var tearDrop: Double = 0
+        var tearOpacity: Double = 1
+    }
+
+    static let still = Pose()
+
+    /// Angry: a "huff" every 2.2 s, with the brows snapping down and
+    /// trembling for 0.7 s. Sad: brows slowly droop and lift every 3.2 s,
+    /// and a tear wells up, rolls down and fades every 3 s.
+    static func pose(for mood: AvatarMood, at time: Double) -> Pose {
+        switch mood {
+        case .meltdown:
+            let phase = time.truncatingRemainder(dividingBy: 2.2)
+            guard phase < 0.7 else { return still }
+            let envelope = sin(.pi * phase / 0.7)
+            let tremble = 1 + 0.3 * sin(time * 2 * .pi * 7)
+            return Pose(browInnerShift: 0.055 * envelope * tremble)
+        case .stressed:
+            let droop = -0.015 * (0.5 + 0.5 * sin(time * 2 * .pi / 3.2))
+            let progress = time.truncatingRemainder(dividingBy: 3) / 3
+            let opacity = min(1, progress / 0.15, (1 - progress) / 0.25)
+            return Pose(browInnerShift: droop, tearDrop: 0.12 * progress * progress, tearOpacity: max(0, opacity))
+        case .chill, .alert:
+            return still
+        }
     }
 }

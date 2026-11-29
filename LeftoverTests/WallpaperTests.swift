@@ -163,3 +163,31 @@ struct BlinkTests {
         #expect(RowBadge.Content.for(merchant: "Coles", source: .applePay, category: nil) == .uncategorised)
     }
 }
+
+struct FaceMotionTests {
+    private let times = stride(from: 0.0, to: 20, by: 0.01)
+
+    @Test("Happy and unsure only blink: their brows and tear never move")
+    func calmMoodsStill() {
+        for time in times {
+            #expect(FaceMotion.pose(for: .chill, at: time) == FaceMotion.still)
+            #expect(FaceMotion.pose(for: .alert, at: time) == FaceMotion.still)
+        }
+    }
+
+    @Test("Angry huffs: brows pull down sometimes, never up, and rest in between")
+    func angryHuffs() {
+        let shifts = times.map { FaceMotion.pose(for: .meltdown, at: $0).browInnerShift }
+        #expect(shifts.allSatisfy { $0 >= 0 && $0 <= 0.075 })
+        #expect(shifts.contains { $0 > 0.05 })
+        #expect(shifts.filter { $0 == 0 }.count > shifts.count / 2)
+    }
+
+    @Test("Sad brows lift, and the tear rolls down while fading in and out")
+    func sadMoves() {
+        let poses = times.map { FaceMotion.pose(for: .stressed, at: $0) }
+        #expect(poses.allSatisfy { $0.browInnerShift <= 0 && $0.browInnerShift >= -0.02 })
+        #expect(poses.allSatisfy { (0...1).contains($0.tearOpacity) && (0...0.12).contains($0.tearDrop) })
+        #expect(poses.contains { $0.tearDrop > 0.1 })
+    }
+}
