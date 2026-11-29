@@ -19,15 +19,21 @@ struct ScanScreenshotsIntent: AppIntent {
         Summary("Scan \(\.$screenshots) for transfers")
     }
 
+    /// Returns how many were added, and always says what happened (shown by
+    /// Shortcuts, and as a notification when something was added).
     @MainActor
-    func perform() async throws -> some IntentResult & ReturnsValue<Int> {
+    func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog {
         let scanner = ScreenshotScanner(
             context: SharedModelContainer.shared.mainContext,
             recognizer: VisionTextRecognizer(),
             extractor: Secrets.claudeAPIKey.map { ClaudeTransferClient(apiKey: $0) }
         )
         let summary = try await scanner.scan(screenshots.map { ScreenshotInput(data: $0.data) })
-        if summary.added > 0 { WidgetSnapshotWriter.refresh(context: SharedModelContainer.shared.mainContext) }
-        return .result(value: summary.added)
+        let message = ScanReport.message(for: summary, screenshotCount: screenshots.count)
+        if summary.added > 0 {
+            WidgetSnapshotWriter.refresh(context: SharedModelContainer.shared.mainContext)
+            await ScanNotifications.sendAdded(message: message)
+        }
+        return .result(value: summary.added, dialog: IntentDialog(stringLiteral: message))
     }
 }

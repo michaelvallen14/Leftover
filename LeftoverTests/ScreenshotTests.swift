@@ -279,3 +279,28 @@ struct ClaudeTransferAPITests {
         #expect(none == nil)
     }
 }
+
+struct ScanReportTests {
+    @Test("Says what was added and where to find it")
+    func added() {
+        var summary = ScreenshotScanner.Summary()
+        summary.added = 2
+        #expect(ScanReport.message(for: summary, screenshotCount: 10).contains("Added 2 transfers"))
+        #expect(ScanReport.message(for: summary, screenshotCount: 10).contains("To review"))
+    }
+
+    @Test("When nothing is added, says why")
+    func nothingAdded() {
+        var summary = ScreenshotScanner.Summary()
+        summary.notTransfers = 7
+        summary.alreadySeen = 2
+        summary.tooOld = 1
+        let message = ScanReport.message(for: summary, screenshotCount: 10)
+        #expect(message == "No new transfers in 10 screenshots: 7 aren't Revolut or CommBank transfer confirmations, 2 were already scanned, 1 is older than 2 days.")
+    }
+
+    @Test("No screenshots at all points at the automation setup")
+    func noInput() {
+        #expect(ScanReport.message(for: .init(), screenshotCount: 0).contains("Get Latest Screenshots"))
+    }
+}
