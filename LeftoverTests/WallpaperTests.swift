@@ -190,4 +190,15 @@ struct FaceMotionTests {
         #expect(poses.allSatisfy { (0...1).contains($0.tearOpacity) && (0...0.12).contains($0.tearDrop) })
         #expect(poses.contains { $0.tearDrop > 0.1 })
     }
+
+    @Test("Drained nods off and jolts awake, and its light flickers but never goes out")
+    func drainedNodsOff() {
+        let poses = times.map { FaceMotion.pose(for: .drained, at: $0) }
+        #expect(poses.allSatisfy { (0...1).contains($0.drowsiness) && (0.4...1).contains($0.glow) })
+        #expect(poses.contains { $0.drowsiness > 0.9 })   // almost shut
+        #expect(poses.contains { $0.drowsiness < 0.35 })  // awake again
+        #expect(poses.contains { $0.glow < 0.5 })         // a flicker
+        #expect(FaceMotion.stillPose(for: .drained) != FaceMotion.still)
+        #expect(FaceMotion.stillPose(for: .chill) == FaceMotion.still)
+    }
 }

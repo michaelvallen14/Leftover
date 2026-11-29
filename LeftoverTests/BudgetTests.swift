@@ -147,16 +147,17 @@ struct AvatarMoodTests {
         (0.0, AvatarMood.chill), (0.499, .chill),
         (0.5, .alert), (0.79, .alert),
         (0.8, .stressed), (1.0, .stressed),
-        (1.001, .meltdown), (3.0, .meltdown),
+        (1.001, .meltdown), (1.3, .meltdown),
+        (1.301, .drained), (3.0, .drained),
     ])
     func thresholds(fraction: Double, expected: AvatarMood) {
         #expect(AvatarMood(fractionUsed: fraction) == expected)
     }
 
-    @Test("Each mood has 6 to 8 captions, all different")
+    @Test("Each mood has 15 to 20 captions, all different")
     func captionCounts() {
         for mood in AvatarMood.allCases {
-            #expect((6...8).contains(mood.captions.count))
+            #expect((15...20).contains(mood.captions.count))
             #expect(Set(mood.captions).count == mood.captions.count)
         }
     }

@@ -64,25 +64,27 @@ enum Theme {
         static let avatarLines = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
     }
 
-    /// Mood-driven colours. Spending amounts stay white; only meltdown uses coral.
+    /// Mood-driven colours. Spending amounts stay white; only over budget uses coral.
     static func progressColor(for mood: AvatarMood) -> Color {
         switch mood {
         case .chill, .alert: Colors.mint
         case .stressed: Colors.sand
-        case .meltdown: Colors.coral
+        case .meltdown, .drained: Colors.coral
         }
     }
 
     /// The avatar's aurora: a deep core colour (behind the face, so the white
     /// lines stand out) and two glow colours around it. Calm cyan, violet
     /// and blue when happy, violet when unsure, a muted grey-blue when sad,
-    /// and angry reds when the budget is blown.
+    /// angry reds when the budget is blown, and drained ash with a dying
+    /// ember once it's 30% over.
     static func avatarAurora(for mood: AvatarMood) -> (core: Color, glowA: Color, glowB: Color) {
         switch mood {
         case .chill: (Color(hex: 0x4F6BF2), Color(hex: 0x5EE3F2), Color(hex: 0x9B7BFF))
         case .alert: (Color(hex: 0x6A4FE0), Color(hex: 0xB38BFF), Color(hex: 0x7FB8F5))
         case .stressed: (Color(hex: 0x3E4A86), Color(hex: 0x7F92BF), Color(hex: 0x8C84B0))
         case .meltdown: (Color(hex: 0xB0203F), Color(hex: 0xFF5A4A), Color(hex: 0xFF9A55))
+        case .drained: (Color(hex: 0x3A3A44), Color(hex: 0x8A8794), Color(hex: 0x9C5A5A))
         }
     }
 

@@ -22,6 +22,7 @@ struct AvatarView: View {
         let moving = animated && !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { timeline in
             let time = moving ? timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600) : 0
+            let pose = moving ? FaceMotion.pose(for: mood, at: time) : FaceMotion.stillPose(for: mood)
             ZStack {
                 // The orb's glow spreads past Lefty's frame, so it's drawn on
                 // a larger canvas that fades to nothing at its edges.
@@ -30,12 +31,13 @@ struct AvatarView: View {
                     context.translateBy(x: size * Self.glowMargin, y: size * Self.glowMargin)
                     drawOrb(in: &context, size: size, time: time)
                 }
+                .opacity(pose.glow)
                 .widgetAccentable()
                 Canvas { context, canvas in
                     drawFace(
                         in: &context, size: canvas.width,
                         eyesOpen: moving ? Blink.openness(at: time) : 1,
-                        pose: moving ? FaceMotion.pose(for: mood, at: time) : FaceMotion.still
+                        pose: pose
                     )
                 }
                 .frame(width: size, height: size)
@@ -59,6 +61,7 @@ struct AvatarView: View {
         case .alert: "unsure"
         case .stressed: "sad"
         case .meltdown: "angry"
+        case .drained: "barely alive"
         }
     }
 
@@ -111,7 +114,7 @@ struct AvatarView: View {
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * s, y: y * s) }
         let parts: [(Path, StrokeStyle)] = [
             (browsPath(p, innerShift: pose.browInnerShift), stroke(0.058 * s)),
-            (eyesPath(p, eyesOpen: eyesOpen), stroke(0.05 * s)),
+            (eyesPath(p, eyesOpen: eyesOpen, drowsiness: pose.drowsiness), stroke(0.05 * s)),
             (nosePath(p), stroke(0.034 * s)),
         ]
         let tear = tearPath(p).offsetBy(dx: 0, dy: pose.tearDrop * s)
@@ -142,6 +145,7 @@ struct AvatarView: View {
         case .alert: ((0.36, 0.36), (0.29, 0.32))       // one brow raised: "hmm"
         case .stressed: ((0.36, 0.30), (0.36, 0.30))    // inner ends up: sad
         case .meltdown: ((0.30, 0.37), (0.30, 0.37))    // inner ends down: angry
+        case .drained: ((0.37, 0.355), (0.37, 0.355))   // flat and limp: exhausted
         }
         var path = Path()
         path.move(to: p(0.31, left.0))
@@ -153,8 +157,20 @@ struct AvatarView: View {
 
     /// Tall pill eyes; happy bends them into smiling crescents, angry narrows
     /// them to slanted slits. Blinking squashes them.
-    private func eyesPath(_ p: (CGFloat, CGFloat) -> CGPoint, eyesOpen: Double) -> Path {
+    private func eyesPath(_ p: (CGFloat, CGFloat) -> CGPoint, eyesOpen: Double, drowsiness: Double) -> Path {
         var path = Path()
+        if mood == .drained {
+            // Barely alive: a heavy, drooping lid with a sliver of eye under
+            // it, getting thinner as Lefty nods off.
+            let depth = 0.1 * (1 - drowsiness)
+            for (x, outward) in [(0.375, -1.0), (0.625, 1.0)] {
+                path.move(to: p(x - 0.055 * outward, 0.475))
+                path.addLine(to: p(x + 0.055 * outward, 0.495))
+                path.move(to: p(x - 0.04, 0.488))
+                path.addQuadCurve(to: p(x + 0.04, 0.488), control: p(x, 0.488 + depth))
+            }
+            return path
+        }
         if mood == .meltdown {
             path.move(to: p(0.34, 0.48)); path.addLine(to: p(0.41, 0.465))
             path.move(to: p(0.66, 0.48)); path.addLine(to: p(0.59, 0.465))
@@ -230,7 +246,7 @@ nonisolated enum Blink {
 }
 
 /// How Lefty's face moves for each mood, as a function of time. Happy and
-/// unsure only blink; sad and angry also move.
+/// unsure only blink; sad, angry and drained also move.
 nonisolated enum FaceMotion {
     struct Pose: Equatable {
         /// Fraction of the size. Positive pulls the brows' inner ends down
@@ -239,9 +255,18 @@ nonisolated enum FaceMotion {
         /// How far the tear has rolled down, as a fraction of the size.
         var tearDrop: Double = 0
         var tearOpacity: Double = 1
+        /// Drained only: 0 = eyes half open, 1 = nodded off.
+        var drowsiness: Double = 0
+        /// How bright the orb is. Drained flickers like a dying light.
+        var glow: Double = 1
     }
 
     static let still = Pose()
+
+    /// Used without animation (widgets, Reduce Motion, icons).
+    static func stillPose(for mood: AvatarMood) -> Pose {
+        mood == .drained ? Pose(drowsiness: 0.35, glow: 0.8) : still
+    }
 
     /// Angry: a "huff" every 2.2 s, with the brows snapping down and
     /// trembling for 0.7 s. Sad: brows slowly droop and lift every 3.2 s,
@@ -259,6 +284,13 @@ nonisolated enum FaceMotion {
             let progress = time.truncatingRemainder(dividingBy: 3) / 3
             let opacity = min(1, progress / 0.15, (1 - progress) / 0.25)
             return Pose(browInnerShift: droop, tearDrop: 0.12 * progress * progress, tearOpacity: max(0, opacity))
+        case .drained:
+            // Every 4.5 s the eyes slowly sink shut over 2.6 s, then jolt
+            // open. The light flickers, with a deeper dip now and then.
+            let phase = time.truncatingRemainder(dividingBy: 4.5)
+            let drowsiness = phase < 2.6 ? 0.3 + 0.65 * (phase / 2.6) * (phase / 2.6) : 0.3
+            let flicker = time.truncatingRemainder(dividingBy: 3.7) < 0.12 ? 0.45 : 0.8 + 0.08 * sin(time * 2 * .pi / 1.9)
+            return Pose(browInnerShift: 0.012 * drowsiness, drowsiness: drowsiness, glow: flicker)
         case .chill, .alert:
             return still
         }
