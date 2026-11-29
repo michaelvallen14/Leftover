@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Settings › App icon: Lefty's four moods as Home Screen icons.
+/// Settings › App icon: Lefty's five moods as Home Screen icons, two per
+/// row, with an odd last one centred under the rest.
 struct AppIconSettingsView: View {
     @State private var current = AppIconChoice(alternateIconName: UIApplication.shared.alternateIconName)
     @State private var failed = false
@@ -13,12 +14,10 @@ struct AppIconSettingsView: View {
         ScrollView {
             VStack(spacing: Theme.Spacing.l) {
                 LazyVGrid(columns: columns, spacing: Theme.Spacing.l) {
-                    ForEach(AppIconChoice.allCases) { choice in
-                        Button { select(choice) } label: { tile(choice) }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("\(choice.displayName) Lefty icon")
-                            .accessibilityAddTraits(choice == current ? [.isButton, .isSelected] : .isButton)
-                    }
+                    ForEach(paired) { choice in button(choice) }
+                }
+                if let leftover {
+                    button(leftover)
                 }
                 Text(failed
                      ? "The icon couldn't be changed. Try again."
@@ -33,6 +32,17 @@ struct AppIconSettingsView: View {
         .appBackground()
         .navigationTitle("App icon")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private let choices = AppIconChoice.allCases
+    private var paired: [AppIconChoice] { choices.count.isMultiple(of: 2) ? choices : Array(choices.dropLast()) }
+    private var leftover: AppIconChoice? { choices.count.isMultiple(of: 2) ? nil : choices.last }
+
+    private func button(_ choice: AppIconChoice) -> some View {
+        Button { select(choice) } label: { tile(choice) }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(choice.displayName) Lefty icon")
+            .accessibilityAddTraits(choice == current ? [.isButton, .isSelected] : .isButton)
     }
 
     private func tile(_ choice: AppIconChoice) -> some View {

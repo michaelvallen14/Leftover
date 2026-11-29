@@ -148,7 +148,7 @@ struct AppIconChoiceTests {
     @Test("Happy is the main icon; the others match their icon set names")
     func names() {
         #expect(AppIconChoice.happy.alternateIconName == nil)
-        #expect(AppIconChoice.allCases.compactMap(\.alternateIconName) == ["AppIcon-Unsure", "AppIcon-Sad", "AppIcon-Angry"])
+        #expect(AppIconChoice.allCases.compactMap(\.alternateIconName) == ["AppIcon-Unsure", "AppIcon-Sad", "AppIcon-Angry", "AppIcon-Drained"])
     }
 
     @Test("The current icon is found from its name; unknown names fall back to Happy")

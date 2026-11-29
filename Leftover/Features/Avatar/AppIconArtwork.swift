@@ -27,10 +27,10 @@ struct AppIconArtwork: View {
     }
 }
 
-/// The four app icons, one per mood. Happy is the main icon; the others are
+/// The five app icons, one per mood. Happy is the main icon; the others are
 /// alternate icons (their names match the icon sets in Assets.xcassets).
 nonisolated enum AppIconChoice: String, CaseIterable, Identifiable, Sendable {
-    case happy, unsure, sad, angry
+    case happy, unsure, sad, angry, drained
 
     var id: String { rawValue }
 
@@ -41,6 +41,7 @@ nonisolated enum AppIconChoice: String, CaseIterable, Identifiable, Sendable {
         case .unsure: "AppIcon-Unsure"
         case .sad: "AppIcon-Sad"
         case .angry: "AppIcon-Angry"
+        case .drained: "AppIcon-Drained"
         }
     }
 
@@ -50,6 +51,7 @@ nonisolated enum AppIconChoice: String, CaseIterable, Identifiable, Sendable {
         case .unsure: .alert
         case .sad: .stressed
         case .angry: .meltdown
+        case .drained: .drained
         }
     }
 
