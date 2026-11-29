@@ -19,27 +19,23 @@ struct OnboardingView: View {
     private var wallpaper: Wallpaper = .default
 
     @State private var step: Step = .welcome
-    @State private var showingGuide = false
+    @State private var openGuide: SetupGuide?
     @State private var showingWallpaper = false
     @State private var showingWidgetHelp = false
 
 
     var body: some View {
         VStack(spacing: Theme.Spacing.m) {
-            Group {
-                switch step {
-                case .welcome: welcome
-                case .budget: budget
-                case .logging: logging
-                case .personalise: personalise
-                }
+            backButton
+            // Swipe left and right between pages, or use the buttons.
+            TabView(selection: $step) {
+                welcome.tag(Step.welcome)
+                budget.tag(Step.budget)
+                logging.tag(Step.logging)
+                personalise.tag(Step.personalise)
             }
+            .tabViewStyle(.page(indexDisplayMode: .never))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .transition(reduceMotion ? .opacity : .asymmetric(
-                insertion: .move(edge: .trailing).combined(with: .opacity),
-                removal: .move(edge: .leading).combined(with: .opacity)
-            ))
-            .id(step)
 
             pageDots
             primaryButton
@@ -55,10 +51,10 @@ struct OnboardingView: View {
         .appBackground(.home, glides: true)
         .animation(reduceMotion ? .default : Theme.Motion.splash, value: step)
         .interactiveDismissDisabled()
-        .sheet(isPresented: $showingGuide) {
+        .sheet(item: $openGuide) { guide in
             NavigationStack {
-                ApplePaySetupGuideView()
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", systemImage: "checkmark") { showingGuide = false } } }
+                SetupGuideView(guide: guide)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { openGuide = nil } } }
             }
         }
         .sheet(isPresented: $showingWallpaper) {
@@ -109,20 +105,15 @@ struct OnboardingView: View {
         VStack(spacing: Theme.Spacing.m) {
             stepLabel(2)
             title("Log spending automatically")
-            Text("iOS doesn't let apps set this up themselves, so it's a one-time step in Shortcuts. About a minute each.")
+            Text("A one-time step in Shortcuts. About a minute each.")
                 .font(Theme.Fonts.body)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
-            loggingCard(
-                color: CategoryCatalog.builtInColor(.transport), symbol: "creditcard",
-                title: "Apple Pay taps", detail: "Every tap logs itself", action: { showingGuide = true }
-            )
-            loggingCard(
-                color: CategoryCatalog.builtInColor(.entertainment), symbol: "camera.viewfinder",
-                title: "Bank transfers", detail: "Screenshot a transfer, done", action: { showingGuide = true }
-            )
+            ForEach(SetupGuide.allCases) { guide in
+                SetupGuideCard(guide: guide) { openGuide = guide }
+            }
             loggingCard(
                 color: CategoryCatalog.builtInColor(.other), symbol: "mic",
                 title: "Siri", detail: "\u{201C}Log spending in Leftover\u{201D}. Ready already", action: nil
@@ -273,6 +264,28 @@ struct OnboardingView: View {
         }
     }
 
+    /// Back to the previous page (you can also swipe).
+    @ViewBuilder
+    private var backButton: some View {
+        HStack {
+            if let previous = Step(rawValue: step.rawValue - 1) {
+                Button {
+                    step = previous
+                } label: {
+                    Label("Back", systemImage: "chevron.left")
+                        .font(Theme.Fonts.body.weight(.medium))
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .transition(.opacity)
+            }
+            Spacer()
+        }
+        .frame(height: 44)
+    }
+
     private func advance() {
         if let next = Step(rawValue: step.rawValue + 1) {
             step = next
@@ -291,5 +304,61 @@ struct OnboardingView: View {
                 Task { splitRemindersEnabled = await SplitNotifications.requestPermission() }
             }
         )
+    }
+}
+
+/// A setup card on the logging page: "Set up" until done, then a tick.
+private struct SetupGuideCard: View {
+    let guide: SetupGuide
+    let onOpen: () -> Void
+    @AppStorage private var isDone: Bool
+
+    init(guide: SetupGuide, onOpen: @escaping () -> Void) {
+        self.guide = guide
+        self.onOpen = onOpen
+        _isDone = AppStorage(wrappedValue: false, guide.doneKey, store: AppSettings.store)
+    }
+
+    var body: some View {
+        Button(action: onOpen) {
+            HStack(spacing: Theme.Spacing.m - 4) {
+                Image(systemName: guide.systemImage)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(Color(hex: guide.colorHex)))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(guide.title)
+                        .font(Theme.Fonts.rowTitle)
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                    Text(guide.summary)
+                        .font(Theme.Fonts.rowDetail)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: Theme.Spacing.s)
+                if isDone {
+                    Label("Done", systemImage: "checkmark.circle.fill")
+                        .labelStyle(.titleAndIcon)
+                        .font(Theme.Fonts.body.weight(.semibold))
+                        .foregroundStyle(Theme.Colors.mint)
+                        .transition(.scale.combined(with: .opacity))
+                } else {
+                    Text("Set up")
+                        .font(Theme.Fonts.body.weight(.semibold))
+                        .foregroundStyle(Theme.Colors.onMint)
+                        .padding(.horizontal, Theme.Spacing.m - 2)
+                        .padding(.vertical, Theme.Spacing.s)
+                        .background(Capsule().fill(Theme.Colors.mint))
+                }
+            }
+            .padding(Theme.Spacing.m)
+            .background(CardFill(cornerRadius: Theme.Radius.card))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .animation(Theme.Motion.standard, value: isDone)
+        .accessibilityLabel("\(guide.title). \(isDone ? "Done" : "Set up")")
     }
 }

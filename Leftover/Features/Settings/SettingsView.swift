@@ -65,10 +65,13 @@ struct SettingsView: View {
                 .listRowBackground(GroupedRowFill())
 
                 Section {
-                    NavigationLink("Set up Apple Pay logging") {
-                        ApplePaySetupGuideView()
+                    ForEach(SetupGuide.allCases) { guide in
+                        NavigationLink {
+                            SetupGuideView(guide: guide)
+                        } label: {
+                            SetupGuideRow(guide: guide)
+                        }
                     }
-                    .foregroundStyle(Theme.Colors.textPrimary)
                     Button("Run setup again") { AppRouter.shared.isShowingOnboarding = true }
                         .foregroundStyle(Theme.Colors.textPrimary)
                     Toggle("“Split it?” reminder", isOn: reminderToggle)

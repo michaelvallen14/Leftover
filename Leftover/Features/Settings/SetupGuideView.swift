@@ -1,0 +1,191 @@
+import SwiftUI
+
+/// The two one-time Shortcuts setups, each with its own short steps.
+nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
+    case applePay, transfers
+
+    var id: String { rawValue }
+
+    struct Step: Identifiable, Sendable {
+        let id: Int
+        let systemImage: String
+        let title: String
+        let detail: String
+    }
+
+    var title: String {
+        switch self {
+        case .applePay: "Apple Pay taps"
+        case .transfers: "Bank transfers"
+        }
+    }
+
+    var summary: String {
+        switch self {
+        case .applePay: "Every tap logs itself"
+        case .transfers: "Screenshot a transfer, done"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .applePay: "creditcard"
+        case .transfers: "camera.viewfinder"
+        }
+    }
+
+    var colorHex: UInt32 {
+        switch self {
+        case .applePay: CategoryCatalog.builtInColor(.transport)
+        case .transfers: CategoryCatalog.builtInColor(.entertainment)
+        }
+    }
+
+    /// Saved once the user taps "I've done this".
+    var doneKey: String {
+        switch self {
+        case .applePay: "setupDoneApplePay"
+        case .transfers: "setupDoneTransfers"
+        }
+    }
+
+    /// Short on purpose: one action per step.
+    var steps: [Step] {
+        switch self {
+        case .applePay:
+            [
+                Step(id: 1, systemImage: "wallet.pass", title: "Turn on card notifications",
+                     detail: "Wallet → your card → ••• → Transaction Notifications"),
+                Step(id: 2, systemImage: "antenna.radiowaves.left.and.right", title: "Let Wallet use mobile data",
+                     detail: "Settings → Mobile Service → Wallet on"),
+                Step(id: 3, systemImage: "plus.circle", title: "New automation",
+                     detail: "Shortcuts → Automation → + → Transaction"),
+                Step(id: 4, systemImage: "checkmark.circle", title: "Pick your card",
+                     detail: "Choose Run Immediately, then Next"),
+                Step(id: 5, systemImage: "square.and.arrow.down", title: "Add Log Transaction",
+                     detail: "Set Merchant and Amount from Shortcut Input"),
+            ]
+        case .transfers:
+            [
+                Step(id: 1, systemImage: "plus.circle", title: "New automation",
+                     detail: "Shortcuts → Automation → + → App"),
+                Step(id: 2, systemImage: "building.columns", title: "Pick your bank apps",
+                     detail: "Tick Is Closed, choose Run Immediately, then Next"),
+                Step(id: 3, systemImage: "photo.on.rectangle", title: "Add two actions",
+                     detail: "Get Latest Screenshots (10), then Scan Screenshots"),
+                Step(id: 4, systemImage: "hand.thumbsup", title: "That's it",
+                     detail: "Screenshot a transfer, close your bank app"),
+            ]
+        }
+    }
+}
+
+/// One setup guide: numbered steps with an icon each, a button that opens
+/// Shortcuts, and "I've done this", which ticks it off.
+struct SetupGuideView: View {
+    let guide: SetupGuide
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @AppStorage private var isDone: Bool
+
+    init(guide: SetupGuide) {
+        self.guide = guide
+        _isDone = AppStorage(wrappedValue: false, guide.doneKey, store: AppSettings.store)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: Theme.Spacing.s + 4) {
+                ForEach(guide.steps) { step in
+                    HStack(spacing: Theme.Spacing.m - 4) {
+                        ZStack(alignment: .topTrailing) {
+                            Image(systemName: step.systemImage)
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 44, height: 44)
+                                .background(Circle().fill(Color(hex: guide.colorHex)))
+                            Text("\(step.id)")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(Theme.Colors.onMint)
+                                .frame(width: 18, height: 18)
+                                .background(Circle().fill(Theme.Colors.mint))
+                                .offset(x: 4, y: -4)
+                        }
+                        .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(step.title)
+                                .font(Theme.Fonts.rowTitle)
+                                .foregroundStyle(Theme.Colors.textPrimary)
+                            Text(step.detail)
+                                .font(Theme.Fonts.rowDetail)
+                                .foregroundStyle(Theme.Colors.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(Theme.Spacing.m - 4)
+                    .background(CardFill(cornerRadius: Theme.Radius.card))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Step \(step.id): \(step.title). \(step.detail)")
+                }
+
+                Button {
+                    if let url = URL(string: "shortcuts://") { openURL(url) }
+                } label: {
+                    Label("Open Shortcuts", systemImage: "arrow.up.forward.app")
+                        .font(Theme.Fonts.body.weight(.semibold))
+                        .foregroundStyle(Theme.Colors.mint)
+                        .frame(minHeight: 44)
+                }
+                .padding(.top, Theme.Spacing.s)
+            }
+            .padding(Theme.Spacing.m)
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button {
+                withAnimation(Theme.Motion.standard) { isDone.toggle() }
+                if isDone { dismiss() }
+            } label: {
+                Label(isDone ? "Done. Tap to undo" : "I've done this", systemImage: isDone ? "checkmark.circle.fill" : "checkmark")
+                    .font(.headline)
+                    .foregroundStyle(Theme.Colors.onMint)
+                    .frame(maxWidth: .infinity, minHeight: 34)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .tint(Theme.Colors.mint)
+            .padding(.horizontal, Theme.Spacing.m)
+            .padding(.bottom, Theme.Spacing.s)
+        }
+        .appBackground()
+        .navigationTitle(guide.title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A row for a setup guide: its icon, name, and a tick once done.
+struct SetupGuideRow: View {
+    let guide: SetupGuide
+    @AppStorage private var isDone: Bool
+
+    init(guide: SetupGuide) {
+        self.guide = guide
+        _isDone = AppStorage(wrappedValue: false, guide.doneKey, store: AppSettings.store)
+    }
+
+    var body: some View {
+        HStack {
+            Text(guide.title)
+                .foregroundStyle(Theme.Colors.textPrimary)
+            Spacer()
+            if isDone {
+                Label("Done", systemImage: "checkmark.circle.fill")
+                    .labelStyle(.titleAndIcon)
+                    .font(Theme.Fonts.rowDetail)
+                    .foregroundStyle(Theme.Colors.mint)
+            }
+        }
+    }
+}
