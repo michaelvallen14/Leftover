@@ -70,6 +70,7 @@
 				Logic/WallpaperWash.swift,
 				Persistence/AppGroup.swift,
 				Persistence/WidgetSnapshot.swift,
+				Theme/EmberAurora.swift,
 				Theme/Theme.swift,
 				Theme/Wallpaper.swift,
 			);

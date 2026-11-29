@@ -2,7 +2,7 @@ import PhotosUI
 import SwiftUI
 import WidgetKit
 
-/// Settings › Wallpaper: four built-in wallpapers or your own photo.
+/// Settings › Wallpaper: five built-in wallpapers or your own photo.
 struct WallpaperSettingsView: View {
     @AppStorage(WallpaperSettings.Key.wallpaper, store: AppGroup.defaults)
     private var wallpaper: Wallpaper = .default

@@ -9,6 +9,8 @@ nonisolated enum Wallpaper: String, CaseIterable, Identifiable, Sendable {
     case fog
     case dusk
     case sand
+    /// Animated crimson, coral and amber light on near-black. Always dark.
+    case ember
     /// A photo the user picked, blurred and stored in the App Group.
     case photo
 
@@ -22,12 +24,17 @@ nonisolated enum Wallpaper: String, CaseIterable, Identifiable, Sendable {
         case .fog: "Morning fog"
         case .dusk: "Dusk"
         case .sand: "Sand"
+        case .ember: "Ember aurora"
         case .photo: "Your photo"
         }
     }
 
+    /// Switches Leftover to dark mode while chosen: the wallpaper is
+    /// near-black, so dark text would be unreadable on it.
+    var forcesDark: Bool { self == .ember }
+
     /// The 3 x 3 colours of a preset's soft mesh, top row first. Nil for
-    /// mint (drawn as the splash) and the photo.
+    /// mint (drawn as the splash), ember (animated) and the photo.
     func palette(for scheme: WallpaperWash.Scheme) -> [UInt32]? {
         switch (self, scheme) {
         case (.fog, .light): [0xDCE6EC, 0xC9D6DF, 0xA9BDCA, 0xAFC2CE, 0x9FB2C0, 0xC4D3DA, 0xB5C7CF, 0x8FA3B3, 0xD4DEE4]
@@ -42,6 +49,10 @@ nonisolated enum Wallpaper: String, CaseIterable, Identifiable, Sendable {
 
     /// How strong the readability wash is over a preset (see WallpaperWash).
     func presetWash(for scheme: WallpaperWash.Scheme) -> Double {
+        if self == .ember {
+            // Always shown in dark mode, so it always gets the dark wash.
+            return WallpaperWash.alpha(samples: EmberAurora.washSamples, scheme: .dark)
+        }
         guard let palette = palette(for: scheme) else { return 0 }
         return WallpaperWash.alpha(samples: palette.map(WallpaperWash.RGB.init(hex:)), scheme: scheme)
     }
@@ -110,7 +121,9 @@ struct WallpaperFill: View {
 
     var body: some View {
         ZStack {
-            if let palette = wallpaper.palette(for: scheme) {
+            if wallpaper == .ember {
+                EmberAuroraView(animated: !forWidget)
+            } else if let palette = wallpaper.palette(for: scheme) {
                 MeshGradient(
                     width: 3, height: 3,
                     points: [
@@ -128,7 +141,7 @@ struct WallpaperFill: View {
                 // No photo saved (yet): a calm fallback.
                 Color(hex: scheme == .light ? 0xEEF6F1 : 0x0F2A2E)
             }
-            Color(hex: scheme == .light ? 0xFFFFFF : 0x000000)
+            Color(hex: scheme == .light && !wallpaper.forcesDark ? 0xFFFFFF : 0x000000)
                 .opacity(washAlpha)
         }
         .ignoresSafeArea()

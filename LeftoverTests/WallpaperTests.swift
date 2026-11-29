@@ -63,10 +63,48 @@ struct WallpaperWashTests {
         #expect(wallpaper.presetWash(for: .dark) <= 0.4)
     }
 
-    @Test("Mint and photo have no preset palette")
+    @Test("Mint, ember and photo have no preset palette")
     func noPalette() {
         #expect(Wallpaper.mint.palette(for: .light) == nil)
+        #expect(Wallpaper.ember.palette(for: .dark) == nil)
         #expect(Wallpaper.photo.palette(for: .dark) == nil)
+    }
+}
+
+struct EmberAuroraTests {
+    @Test("Only Ember aurora forces dark mode")
+    func forcesDark() {
+        #expect(Wallpaper.allCases.filter(\.forcesDark) == [.ember])
+    }
+
+    @Test("Text stays readable on it: the wash gives every text colour 4.5:1 on its brightest light, and leaves the aurora visible")
+    func readable() {
+        let wash = Wallpaper.ember.presetWash(for: .light)
+        #expect(wash == Wallpaper.ember.presetWash(for: .dark))
+        #expect(wash <= 0.1)
+        let black = WallpaperWash.RGB(hex: 0x000000)
+        for sample in EmberAurora.washSamples {
+            let under = black.over(sample, alpha: wash)
+            for ink in WallpaperWash.inks(for: .dark) {
+                let text = WallpaperWash.RGB(hex: ink.hex).over(under, alpha: ink.alpha)
+                #expect(WallpaperWash.contrast(text, under) >= 4.49)
+            }
+        }
+    }
+
+    @Test("Blades drift and breathe but stay on screen and never brighter than the peak")
+    func bladesMove() {
+        let times = stride(from: 0.0, to: 120, by: 0.5)
+        let frames = times.map(EmberAurora.blades(at:))
+        for blades in frames {
+            #expect(blades.count == 4)
+            for blade in blades {
+                #expect((0...1).contains(blade.centerX) && (0...1).contains(blade.centerY))
+                let peak = EmberAurora.colors.first { $0.hex == blade.color }?.peak ?? 0
+                #expect(blade.opacity > 0 && blade.opacity <= peak)
+            }
+        }
+        #expect(Set(frames.map { $0[0].centerX }).count > 50) // it really moves
     }
 }
 
