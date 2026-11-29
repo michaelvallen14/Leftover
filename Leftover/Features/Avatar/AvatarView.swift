@@ -23,8 +23,14 @@ struct AvatarView: View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { timeline in
             let time = moving ? timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600) : 0
             ZStack {
-                Canvas { context, canvas in drawOrb(in: &context, size: canvas.width, time: time) }
-                    .widgetAccentable()
+                // The orb's glow spreads past Lefty's frame, so it's drawn on
+                // a larger canvas that fades to nothing at its edges.
+                // Drawing it inside the frame cut the glow off in a square.
+                Canvas { context, canvas in
+                    context.translateBy(x: size * Self.glowMargin, y: size * Self.glowMargin)
+                    drawOrb(in: &context, size: size, time: time)
+                }
+                .widgetAccentable()
                 Canvas { context, canvas in
                     drawFace(
                         in: &context, size: canvas.width,
@@ -32,14 +38,20 @@ struct AvatarView: View {
                         pose: moving ? FaceMotion.pose(for: mood, at: time) : FaceMotion.still
                     )
                 }
+                .frame(width: size, height: size)
             }
+            .frame(width: size * (1 + 2 * Self.glowMargin), height: size * (1 + 2 * Self.glowMargin))
             // A gentle float: up and down by 3% of its size, every 4 seconds.
             .offset(y: size * 0.03 * sin(time * 2 * .pi / 4))
         }
+        // Lefty still takes up `size` in the layout; the glow just overflows.
         .frame(width: size, height: size)
         .accessibilityElement()
         .accessibilityLabel("Lefty, feeling \(feeling)")
     }
+
+    /// Extra room around the orb for its glow, as a fraction of the size.
+    private static let glowMargin: CGFloat = 0.3
 
     private var feeling: String {
         switch mood {
