@@ -5,6 +5,7 @@ import UIKit
 struct AppIconSettingsView: View {
     @State private var current = AppIconChoice(alternateIconName: UIApplication.shared.alternateIconName)
     @State private var failed = false
+    @Environment(\.colorScheme) private var colorScheme
 
     private let columns = [GridItem(.flexible(), spacing: Theme.Spacing.l), GridItem(.flexible(), spacing: Theme.Spacing.l)]
 
@@ -37,7 +38,9 @@ struct AppIconSettingsView: View {
     private func tile(_ choice: AppIconChoice) -> some View {
         let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
         return VStack(spacing: Theme.Spacing.s) {
-            AppIconArtwork(mood: choice.mood, side: 130)
+            // Shown as iOS shows it: white in light mode, on black in dark mode.
+            AppIconArtwork(mood: choice.mood, side: 130, style: colorScheme == .dark ? .dark : .light)
+                .background(Color.black)
                 .clipShape(shape)
                 .overlay(shape.strokeBorder(Theme.Colors.mint, lineWidth: choice == current ? 3 : 0).padding(-6))
                 .shadow(color: .black.opacity(0.2), radius: 10, y: 6)

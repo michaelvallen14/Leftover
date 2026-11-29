@@ -1,27 +1,25 @@
 import SwiftUI
 
-/// The app icon: Lefty on a deep teal background with a soft glow in its
-/// mood's colour. The icon files in Assets.xcassets were exported from this
-/// view, and Settings › App icon uses it for the previews.
+/// The app icon: Lefty on white in light mode, and on a see-through
+/// background in dark and tinted modes (iOS fills those with its own dark
+/// backdrop), so the icon follows the Home Screen's appearance. The icon
+/// files in Assets.xcassets were exported from this view, and Settings ›
+/// App icon uses it for the previews.
 struct AppIconArtwork: View {
+    enum Style { case light, dark, tinted }
+
     let mood: AvatarMood
     var side: CGFloat = 1024
-    /// The single-colour version iOS uses for tinted Home Screens.
-    var tinted = false
+    var style: Style = .light
 
     var body: some View {
         ZStack {
-            if tinted {
-                Color.black
-            } else {
-                LinearGradient(colors: [Color(hex: 0x15363D), Color(hex: 0x0A1B20)], startPoint: .top, endPoint: .bottom)
-                RadialGradient(
-                    colors: [Theme.avatarAurora(for: mood).glowB.opacity(0.45), .clear],
-                    center: .center, startRadius: 0, endRadius: side * 0.55
-                )
+            switch style {
+            case .light: Color.white
+            case .dark, .tinted: Color.clear
             }
             AvatarView(mood: mood, size: side * 0.8)
-                .grayscale(tinted ? 1 : 0)
+                .grayscale(style == .tinted ? 1 : 0)
         }
         .frame(width: side, height: side)
         .clipped()
