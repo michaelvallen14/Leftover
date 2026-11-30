@@ -63,3 +63,14 @@ struct SetupGuideTests {
         #expect(applePay.contains("Wallet") && applePay.contains("Transaction on some iOS versions"))
     }
 }
+
+struct SetupChecklistTests {
+    @Test("Counts what's done and hides once all three are")
+    func status() {
+        let some = SetupChecklist.Status(applePayDone: true, transfersDone: false, recapOn: true)
+        #expect(some.doneCount == 2 && !some.isComplete)
+        #expect(some.summary == "2 of 3 done. One to go.")
+        #expect(SetupChecklist.Status(applePayDone: false, transfersDone: false, recapOn: false).summary == "0 of 3 done. Each takes about 2 minutes.")
+        #expect(SetupChecklist.Status(applePayDone: true, transfersDone: true, recapOn: true).isComplete)
+    }
+}

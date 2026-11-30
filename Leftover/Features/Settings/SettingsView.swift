@@ -1,6 +1,10 @@
 import SwiftUI
 import SwiftData
+import UserNotifications
 
+/// Settings. Every row says what it does in a line under its name, each
+/// section opens with what it's for, and a "Make Leftover hands-free"
+/// checklist sits on top until the three one-time setups are done.
 struct SettingsView: View {
     @AppStorage(AppSettings.Key.weeklyBudgetCents, store: AppSettings.store)
     private var budgetCents = AppSettings.defaultWeeklyBudgetCents
@@ -10,119 +14,149 @@ struct SettingsView: View {
     private var splitThresholdCents = AppSettings.defaultSplitThresholdCents
     @AppStorage(AppSettings.Key.weeklyRecapEnabled, store: AppSettings.store)
     private var weeklyRecapEnabled = true
+    @AppStorage(SetupGuide.applePay.doneKey, store: AppSettings.store) private var applePayDone = false
+    @AppStorage(SetupGuide.transfers.doneKey, store: AppSettings.store) private var transfersDone = false
 
     @AppStorage(WallpaperSettings.Key.wallpaper, store: AppGroup.defaults)
     private var wallpaper: Wallpaper = .default
 
     @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
     @Query private var recurringPayments: [RecurringPayment]
     @Query private var customCategories: [CustomCategory]
 
     @State private var budgetText = ""
     @State private var thresholdText = ""
     @State private var permissionDenied = false
+    @State private var notificationsAllowed = false
+    @State private var path: [SetupGuide] = []
     @FocusState private var focusedField: Field?
 
     private enum Field { case budget, threshold }
 
+    private var checklist: SetupChecklist.Status {
+        SetupChecklist.Status(applePayDone: applePayDone, transfersDone: transfersDone,
+                              recapOn: weeklyRecapEnabled && notificationsAllowed)
+    }
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
+                if !checklist.isComplete {
+                    Section { checklistCard }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                        .transition(.opacity)
+                }
+
                 Section {
-                    amountRow("Weekly budget", text: $budgetText, field: .budget)
-                    NavigationLink {
-                        BudgetHelperView()
-                    } label: {
-                        Text("Help me choose")
-                            .foregroundStyle(Theme.Colors.textPrimary)
+                    SettingsRow(icon: "wallet.bifold", color: 0x1E7A4C, title: "Weekly budget",
+                                detail: "What you can spend, Monday to Sunday") {
+                        DollarField(text: $budgetText, label: "Weekly budget")
+                            .focused($focusedField, equals: .budget)
                     }
-                    NavigationLink {
-                        RecurringListView()
-                    } label: {
-                        HStack {
-                            Text("Recurring")
-                                .foregroundStyle(Theme.Colors.textPrimary)
-                            Spacer()
-                            Text(recurringSummary)
-                                .font(Theme.Fonts.body.monospacedDigit())
-                                .foregroundStyle(Theme.Colors.textSecondary)
-                        }
+                    NavigationLink { BudgetHelperView() } label: {
+                        SettingsRow(icon: "sparkles", color: 0x6B44C9, title: "Help me choose",
+                                    detail: "Suggests a budget from your income")
                     }
-                    NavigationLink {
-                        CategoriesView()
-                    } label: {
-                        HStack {
-                            Text("Categories")
-                                .foregroundStyle(Theme.Colors.textPrimary)
-                            Spacer()
-                            Text(customCategories.isEmpty ? "" : "\(customCategories.count) of your own")
-                                .foregroundStyle(Theme.Colors.textSecondary)
-                        }
+                    NavigationLink { RecurringListView() } label: {
+                        SettingsRow(icon: "repeat", color: 0x86652A, title: "Recurring",
+                                    detail: "Rent and bills, logged for you but kept outside your budget",
+                                    value: recurringSummary)
+                    }
+                    NavigationLink { CategoriesView() } label: {
+                        SettingsRow(icon: "tag", color: 0xC2501C, title: "Categories",
+                                    detail: "The 9 built in, plus your own",
+                                    value: customCategories.isEmpty ? "" : "\(customCategories.count) of yours")
                     }
                 } header: {
-                    sectionHeader("Budget")
-                } footer: {
-                    Text("Monday to Sunday. Rent & Bills don't count toward it.")
-                        .foregroundStyle(Theme.Colors.textSecondary)
+                    sectionHeader("Your budget", blurb: "What Leftover counts down from each week.")
                 }
                 .listRowBackground(GroupedRowFill())
 
                 Section {
                     ForEach(SetupGuide.allCases) { guide in
-                        NavigationLink {
-                            SetupGuideView(guide: guide)
-                        } label: {
-                            SetupGuideRow(guide: guide)
+                        NavigationLink(value: guide) {
+                            SettingsRow(icon: guide == .applePay ? "creditcard" : "camera.viewfinder",
+                                        color: guide == .applePay ? 0x2D69B0 : 0xB0397A,
+                                        title: guide.title,
+                                        detail: guide == .applePay ? "Every tap is added on its own" : "Screenshot a transfer and it's added") {
+                                StatusPill(done: guide == .applePay ? applePayDone : transfersDone)
+                            }
                         }
                     }
-                    NavigationLink {
-                        WeekCatchUpView()
-                    } label: {
-                        Text("Catch up on this week")
-                            .foregroundStyle(Theme.Colors.textPrimary)
+                    NavigationLink { WeekCatchUpView() } label: {
+                        SettingsRow(icon: "calendar.badge.clock", color: 0x4553B5, title: "Catch up on this week",
+                                    detail: "Add earlier payments from bank screenshots")
                     }
-                    Button("Run setup again") { AppRouter.shared.isShowingOnboarding = true }
-                        .foregroundStyle(Theme.Colors.textPrimary)
-                    Toggle("“Split it?” reminder", isOn: reminderToggle)
-                        .tint(Theme.Colors.mint)
-                        .foregroundStyle(Theme.Colors.textPrimary)
-                    if splitRemindersEnabled {
-                        amountRow("For taps over", text: $thresholdText, field: .threshold)
-                            .transition(.opacity)
-                    }
-                    Toggle("Sunday recap", isOn: recapToggle)
-                        .tint(Theme.Colors.mint)
-                        .foregroundStyle(Theme.Colors.textPrimary)
                 } header: {
-                    sectionHeader("Logging")
-                } footer: {
-                    Text(permissionDenied
-                         ? "Notifications are off for Leftover. Turn them on in the iOS Settings app."
-                         : "The reminder comes after a big Apple Pay tap at food, entertainment or somewhere new. The recap arrives Sundays at 8 pm.")
-                        .foregroundStyle(Theme.Colors.textSecondary)
+                    sectionHeader("Automatic logging", blurb: "Set these up once and spending logs itself.")
                 }
                 .listRowBackground(GroupedRowFill())
 
                 Section {
-                    NavigationLink {
-                        WallpaperSettingsView()
-                    } label: {
-                        HStack {
-                            Text("Wallpaper")
-                                .foregroundStyle(Theme.Colors.textPrimary)
-                            Spacer()
-                            Text(wallpaper.displayName)
-                                .foregroundStyle(Theme.Colors.textSecondary)
-                        }
+                    SettingsRow(icon: "bell.badge", color: 0xC0384A, title: "Sunday recap",
+                                detail: "Your week wrapped up, Sundays at 8 pm") {
+                        Toggle("Sunday recap", isOn: recapToggle)
+                            .labelsHidden()
+                            .tint(Theme.Colors.mint)
                     }
-                    NavigationLink {
-                        AppIconSettingsView()
-                    } label: {
-                        Text("App icon")
-                            .foregroundStyle(Theme.Colors.textPrimary)
+                    SettingsRow(icon: "person.2", color: 0x0F8F72, title: "“Split it?” reminder",
+                                detail: "After a big tap at food, fun or somewhere new") {
+                        Toggle("“Split it?” reminder", isOn: reminderToggle)
+                            .labelsHidden()
+                            .tint(Theme.Colors.mint)
+                    }
+                    if splitRemindersEnabled {
+                        SettingsRow(icon: "dollarsign", color: 0x0F8F72, title: "For taps over",
+                                    detail: "Smaller taps never ask") {
+                            DollarField(text: $thresholdText, label: "Remind for taps over")
+                                .focused($focusedField, equals: .threshold)
+                        }
+                        .transition(.opacity)
                     }
                 } header: {
-                    sectionHeader("Appearance")
+                    sectionHeader("Notifications", blurb: "Only these two. Leftover never nags.")
+                } footer: {
+                    if permissionDenied {
+                        Text("Notifications are off for Leftover. Turn them on in the iOS Settings app.")
+                            .foregroundStyle(Theme.Colors.coral)
+                    }
+                }
+                .listRowBackground(GroupedRowFill())
+
+                Section {
+                    NavigationLink { WallpaperSettingsView() } label: {
+                        SettingsRow(icon: "photo", color: 0x4A5B68, title: "Wallpaper",
+                                    detail: "Behind every screen", value: wallpaper.displayName)
+                    }
+                    NavigationLink { AppIconSettingsView() } label: {
+                        SettingsRow(icon: "app.badge", color: 0x4F6BF2, title: "App icon",
+                                    detail: "Lefty's face on your Home Screen",
+                                    value: AppIconChoice(alternateIconName: UIApplication.shared.alternateIconName).displayName)
+                    }
+                } header: {
+                    sectionHeader("Look & feel", blurb: "None of this changes how your money is counted.")
+                }
+                .listRowBackground(GroupedRowFill())
+
+                Section {
+                    Button { AppRouter.shared.isShowingOnboarding = true } label: {
+                        SettingsRow(icon: "arrow.counterclockwise", color: 0x5F6B73, title: "Run setup again",
+                                    detail: "Walk through the first-time setup")
+                    }
+                } header: {
+                    sectionHeader("Help", blurb: nil)
+                } footer: {
+                    VStack(spacing: Theme.Spacing.s) {
+                        AvatarView(mood: .chill, size: 36)
+                            .accessibilityHidden(true)
+                        Text("Leftover · made with Lefty")
+                            .font(.caption)
+                            .foregroundStyle(Theme.Colors.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, Theme.Spacing.l)
                 }
                 .listRowBackground(GroupedRowFill())
             }
@@ -130,9 +164,12 @@ struct SettingsView: View {
             .scrollDismissesKeyboard(.interactively)
             .appBackground(.settings, glides: true)
             .navigationTitle("Settings")
+            .navigationDestination(for: SetupGuide.self) { SetupGuideView(guide: $0) }
             .animation(Theme.Motion.standard, value: splitRemindersEnabled)
             .animation(Theme.Motion.standard, value: permissionDenied)
+            .animation(Theme.Motion.standard, value: checklist)
             .onAppear(perform: refreshFields)
+            .task(id: scenePhase) { await refreshPermission() }
             .onChange(of: budgetText) { save(budgetText, into: $budgetCents) }
             .onChange(of: thresholdText) { save(thresholdText, into: $splitThresholdCents) }
             .onChange(of: focusedField) { if focusedField == nil { refreshFields() } }
@@ -140,40 +177,98 @@ struct SettingsView: View {
         }
     }
 
-    /// Small capitals above each group, as on the Transactions list.
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title.uppercased())
-            .font(Theme.Fonts.sectionHeader)
-            .tracking(0.8)
-            .foregroundStyle(Theme.Colors.textSecondary)
+    // MARK: - Checklist
+
+    /// "Make Leftover hands-free": what's still to set up, one tap away.
+    private var checklistCard: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m - 4) {
+            HStack(spacing: Theme.Spacing.m - 4) {
+                AvatarView(mood: .chill, size: 44)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Make Leftover hands-free")
+                        .font(Theme.Fonts.rowTitle)
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                    Text(checklist.summary)
+                        .font(Theme.Fonts.rowDetail)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                }
+            }
+            ForEach(SetupChecklist.Item.allCases) { item in
+                let done = checklist.isDone(item)
+                Button { open(item) } label: {
+                    HStack(spacing: Theme.Spacing.m - 6) {
+                        Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                            .font(.title3)
+                            .foregroundStyle(done ? Theme.Colors.mint : Theme.Colors.textSecondary)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(item.title)
+                                .font(Theme.Fonts.body.weight(.medium))
+                                .foregroundStyle(done ? Theme.Colors.textSecondary : Theme.Colors.textPrimary)
+                            Text(item.detail)
+                                .font(.caption)
+                                .foregroundStyle(Theme.Colors.textSecondary)
+                        }
+                        Spacer(minLength: 0)
+                        if !done {
+                            Text("Set up")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Theme.Colors.mint)
+                        }
+                    }
+                    .padding(.vertical, Theme.Spacing.s)
+                    .padding(.horizontal, Theme.Spacing.m - 4)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.Colors.chipFill))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(done)
+                .accessibilityLabel("\(item.title). \(done ? "Done" : "Not set up yet")")
+            }
+        }
+        .padding(Theme.Spacing.m)
+        .background(CardFill(cornerRadius: Theme.Radius.card))
     }
 
-    /// "4 · $1,883/mo", or empty when there are none.
+    private func open(_ item: SetupChecklist.Item) {
+        switch item {
+        case .applePay: path.append(.applePay)
+        case .transfers: path.append(.transfers)
+        case .recap: recapToggle.wrappedValue = true
+        }
+    }
+
+    private func refreshPermission() async {
+        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        notificationsAllowed = status == .authorized || status == .provisional
+    }
+
+    /// Small capitals above each group, with a line saying what it's for.
+    private func sectionHeader(_ title: String, blurb: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title.uppercased())
+                .font(Theme.Fonts.sectionHeader)
+                .tracking(0.8)
+                .foregroundStyle(Theme.Colors.textSecondary)
+            if let blurb {
+                Text(blurb)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .textCase(nil)
+            }
+        }
+    }
+
+    /// "$1,883/mo", or empty when there are none.
     private var recurringSummary: String {
         guard !recurringPayments.isEmpty else { return "" }
         let monthly = recurringPayments.reduce(0) {
             $0 + RecurringSchedule.monthlyCents(amountCents: $1.amountCents, frequency: $1.frequency)
         }
-        return "\(recurringPayments.count) · \(MoneyFormatter.wholeDollars(cents: monthly))/mo"
+        return "\(MoneyFormatter.wholeDollars(cents: monthly))/mo"
     }
 
-    private func amountRow(_ title: String, text: Binding<String>, field: Field) -> some View {
-        HStack {
-            Text(title)
-                .foregroundStyle(Theme.Colors.textPrimary)
-            Spacer()
-            TextField("0", text: text)
-                .amountInput(text)
-                .multilineTextAlignment(.trailing)
-                .font(Theme.Fonts.rowAmount)
-                .foregroundStyle(Theme.Colors.textPrimary)
-                .focused($focusedField, equals: field)
-                .accessibilityLabel(title)
-        }
-    }
-
-    /// Turning the reminder on is the only place Leftover asks for
-    /// notification permission.
+    /// Turning the reminder on asks for notification permission.
     private var reminderToggle: Binding<Bool> {
         Binding(
             get: { splitRemindersEnabled },
@@ -199,6 +294,7 @@ struct SettingsView: View {
                     if isOn {
                         let granted = await SplitNotifications.requestPermission()
                         permissionDenied = !granted
+                        notificationsAllowed = granted
                     }
                     WidgetSnapshotWriter.refresh(context: context)
                 }
@@ -215,5 +311,98 @@ struct SettingsView: View {
     private func refreshFields() {
         budgetText = MoneyFormatter.compactEditableString(cents: budgetCents)
         thresholdText = MoneyFormatter.compactEditableString(cents: splitThresholdCents)
+    }
+}
+
+/// A settings row: a coloured icon tile, the name, a line saying what it
+/// does, and a value or control on the right.
+struct SettingsRow<Trailing: View>: View {
+    let icon: String
+    let color: UInt32
+    let title: String
+    let detail: String
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        HStack(spacing: Theme.Spacing.m - 4) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color(hex: color)))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(Theme.Fonts.body)
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                Text(detail)
+                    .font(Theme.Fonts.rowDetail)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: Theme.Spacing.s)
+            trailing
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+extension SettingsRow where Trailing == SettingsValue {
+    init(icon: String, color: UInt32, title: String, detail: String, value: String = "") {
+        self.init(icon: icon, color: color, title: title, detail: detail) { SettingsValue(text: value) }
+    }
+}
+
+/// The grey value on the right of a row ("Leftover mint", "$1,820/mo").
+struct SettingsValue: View {
+    let text: String
+    var body: some View {
+        if !text.isEmpty {
+            Text(text)
+                .font(Theme.Fonts.secondary)
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .lineLimit(1)
+        }
+    }
+}
+
+/// "Done" in mint, or "Set up" as a small sand pill.
+struct StatusPill: View {
+    let done: Bool
+    var body: some View {
+        if done {
+            Label("Done", systemImage: "checkmark.circle.fill")
+                .labelStyle(.titleAndIcon)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.Colors.mint)
+        } else {
+            Text("Set up")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.Colors.onMint)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(Theme.Colors.sand))
+        }
+    }
+}
+
+/// "$850": the dollar sign sits right against the number, which grows to
+/// fit what's typed.
+struct DollarField: View {
+    @Binding var text: String
+    let label: String
+
+    var body: some View {
+        HStack(spacing: 1) {
+            Text("$")
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .accessibilityHidden(true)
+            TextField("0", text: $text)
+                .amountInput($text)
+                .fixedSize()
+                .foregroundStyle(Theme.Colors.textPrimary)
+                .accessibilityLabel(label)
+        }
+        .font(Theme.Fonts.rowAmount)
     }
 }
