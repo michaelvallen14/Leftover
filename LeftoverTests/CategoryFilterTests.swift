@@ -44,3 +44,22 @@ struct CategoryFilterTests {
         #expect(CategoryFilter.menuCategories([], catalog: catalog).count == catalog.all.count)
     }
 }
+
+struct SetupGuideTests {
+    @Test("Steps are numbered 1, 2, 3… with no gaps or repeats")
+    func numbering() {
+        for guide in SetupGuide.allCases {
+            #expect(guide.steps.map(\.id) == Array(1...guide.steps.count))
+        }
+    }
+
+    @Test("Both iOS names for the empty shortcut are given, so nobody gets stuck")
+    func bothWordings() {
+        for guide in SetupGuide.allCases {
+            let text = guide.steps.map(\.detail).joined(separator: " ")
+            #expect(text.contains("Create New Shortcut") && text.contains("New Blank Automation"))
+        }
+        let applePay = SetupGuide.applePay.steps.map(\.detail).joined(separator: " ")
+        #expect(applePay.contains("Wallet") && applePay.contains("Transaction on some iOS versions"))
+    }
+}
