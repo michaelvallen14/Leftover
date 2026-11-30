@@ -119,3 +119,47 @@ struct WeeklyRecapTests {
         #expect(fire == calendar.date(from: DateComponents(year: 2026, month: 11, day: 29, hour: 20)))
     }
 }
+
+struct SiriAnswersTests {
+    private func summary(spent: Int, daysLeft: Int) -> BudgetSummary {
+        BudgetSummary(budgetCents: 85_000, spentCents: spent, daysLeft: daysLeft, topCategories: [])
+    }
+
+    @Test("What's left: per day, last day, used up, and over")
+    func left() {
+        #expect(SiriAnswers.left(summary(spent: 53_800, daysLeft: 7)) == "You've got $312 left this week. That's $44 a day for the next 7 days.")
+        #expect(SiriAnswers.left(summary(spent: 80_000, daysLeft: 1)) == "You've got $50 left, and today's the last day of the week.")
+        #expect(SiriAnswers.left(summary(spent: 85_000, daysLeft: 3)) == "You've used the whole budget this week. Maybe cook tonight?")
+        #expect(SiriAnswers.left(summary(spent: 101_000, daysLeft: 2)) == "You're $160 over budget this week. Lefty is not amused.")
+    }
+
+    @Test("Category spending, including ones outside the budget")
+    func spent() {
+        #expect(SiriAnswers.spent(categoryName: "Food & Drink", cents: 10_780, countsTowardBudget: true) == "You've spent $108 on Food & Drink this week.")
+        #expect(SiriAnswers.spent(categoryName: "Groceries", cents: 0, countsTowardBudget: true) == "Nothing on Groceries yet this week.")
+        #expect(SiriAnswers.spent(categoryName: "Rent & Bills", cents: 175_000, countsTowardBudget: false).hasSuffix("That's outside your weekly budget."))
+    }
+
+    @Test("Counts this week's spending in that category, not unchecked screenshots or last week")
+    func categoryCents() {
+        let calendar = BudgetWeek.mondayCalendar(timeZone: TimeZone(identifier: "Australia/Sydney")!)
+        let day = { (d: Int) in calendar.date(from: DateComponents(year: 2026, month: 12, day: d, hour: 12))! }
+        let food = CategoryID(.foodAndDrink)
+        let entries = [
+            BudgetEntry(date: day(1), myShareCents: 2_590, category: food, source: .applePay, needsReview: false),
+            BudgetEntry(date: day(2), myShareCents: 2_640, category: food, source: .manual, needsReview: false),
+            BudgetEntry(date: day(2), myShareCents: 9_999, category: food, source: .screenshot, needsReview: true),
+            BudgetEntry(date: day(2), myShareCents: 1_000, category: CategoryID(.transport), source: .manual, needsReview: false),
+            BudgetEntry(date: calendar.date(byAdding: .day, value: -3, to: day(1))!, myShareCents: 5_000, category: food, source: .manual, needsReview: false),
+        ]
+        #expect(SiriAnswers.categoryCents(entries, category: food, now: day(2), calendar: calendar) == 5_230)
+    }
+
+    @Test("Spoken words find the right category", arguments: [
+        ("food", "Food & Drink", true), ("drinks", "Food & Drink", true), ("bills", "Rent & Bills", true),
+        ("groceries", "Groceries", true), ("grocery", "Groceries", true), ("transport", "Groceries", false),
+    ])
+    func matching(spoken: String, name: String, expected: Bool) {
+        #expect(CategoryMatch.matches(name, spoken: spoken) == expected)
+    }
+}
