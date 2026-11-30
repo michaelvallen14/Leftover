@@ -36,6 +36,32 @@ struct TransferTextParserTests {
         )))
     }
 
+    @Test("CommBank: the screen straight after paying (\"Paid $… to …\")")
+    func commBankPaid() {
+        let expected = TransferParseResult.transfer(ParsedTransfer(
+            bank: .commBank, payee: "Sunny Days Florist", amountCents: 18_000, date: date(2026, 11, 30, 11, 17)
+        ))
+        #expect(parse(ScreenshotFixtures.commBankPaid) == expected)
+        // Vision sometimes keeps "Paid" and "to" on one line.
+        let oneLine = ScreenshotFixtures.commBankPaid.replacingOccurrences(of: "Paid $180.00\nto sunny", with: "Paid $180.00 to sunny")
+        #expect(parse(oneLine) == expected)
+        // A long payee wrapping onto a second line.
+        let wrapped = ScreenshotFixtures.commBankPaid.replacingOccurrences(of: "to sunny days florist\n", with: "to sunny days florist and\ngift shop\n")
+        guard case .transfer(let parsed) = parse(wrapped) else { Issue.record("expected a transfer"); return }
+        #expect(parsed.payee == "Sunny Days Florist And Gift Shop")
+        // A PayID instead of a BSB and account also ends the payee.
+        let payID = ScreenshotFixtures.commBankPaid.replacingOccurrences(of: "062000 12345678", with: "PayID sunny@example.com")
+        guard case .transfer(let viaPayID) = parse(payID) else { Issue.record("expected a transfer"); return }
+        #expect(viaPayID.payee == "Sunny Days Florist")
+    }
+
+    @Test("A CommBank or Revolut confirmation in an unknown layout goes to the fallback, not the bin")
+    func unknownLayouts() {
+        #expect(parse("Paid A$45 to\nsomeone new\nReceipt no: N1\n1 Dec 2026") == .unreadable(.commBank))
+        #expect(parse("Revolut\nMoney sent\nTo: J NGUYEN\nA$21.00\nView details") == .unreadable(.revolut))
+        #expect(parse("Revolut\nYou sent $21 to J Nguyen") == .unreadable(.revolut))
+    }
+
     @Test("Revolut: skips the initials badge and works out the year")
     func revolut() {
         #expect(parse(ScreenshotFixtures.revolutWholeDollars) == .transfer(ParsedTransfer(

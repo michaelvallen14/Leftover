@@ -9,12 +9,14 @@ struct LogTransactionIntent: AppIntent {
         "Saves a purchase to Leftover so you can review it later."
     )
 
-    @Parameter(title: "Merchant", requestValueDialog: "Who did you pay?")
+    /// Only asked for when the automation leaves it empty. The question
+    /// says how to stop being asked.
+    @Parameter(title: "Merchant", requestValueDialog: "Who did you pay? To skip this next time, set Merchant to Shortcut Input › Merchant in your automation.")
     var merchant: String
 
     /// Text, so numbers (12.5), currency text ("A$12.50") and Siri's
     /// "$20" / "20 dollars" all work.
-    @Parameter(title: "Amount", requestValueDialog: "How much?")
+    @Parameter(title: "Amount", requestValueDialog: "How much? To skip this next time, set Amount to Shortcut Input › Amount in your automation.")
     var amount: String
 
     static var parameterSummary: some ParameterSummary {

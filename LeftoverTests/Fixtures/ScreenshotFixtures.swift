@@ -6,6 +6,30 @@ import Foundation
 /// are exactly as Vision returned them. The images are not in the repo.
 enum ScreenshotFixtures {
 
+    /// CommBank's screen straight after paying ("Paid $…" / "to …"), as
+    /// Vision read it on 30 Nov 2026 at 11:17. Lower-case payee, BSB and
+    /// account under it, and the payee repeated in the "Add to Siri" text.
+    static let commBankPaid = """
+    11:17
+    Receipt
+    Share
+    Paid $180.00
+    to sunny days florist
+    062000 12345678
+    Receipt no: N700000000003
+    From
+    Everyday
+    (062-000 1111 2222)
+    Description
+    Lol
+    Transaction Date
+    30 Nov 2026 11:17 AM (Syd/Melb time)
+    We'll send this payment immediately.
+    Add to Siri so you can ask to pay sunny days
+    florist
+    Add to Siri
+    """
+
     /// CommBank receipt whose payee wraps onto a second line. Taken 29 Nov 2026 00:36.
     static let commBankBusiness = """
     12:36 1
