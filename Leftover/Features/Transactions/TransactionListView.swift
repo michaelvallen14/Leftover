@@ -2,19 +2,20 @@ import SwiftUI
 import SwiftData
 
 /// All transactions, grouped by day, with new Apple Pay taps in a
-/// "To review" section at the top.
+/// "To review" section at the top. Swipe left to delete: no question
+/// first, just an Undo pill at the bottom for 5 seconds.
 struct TransactionListView: View {
     @Environment(\.modelContext) private var context
     @Environment(AppRouter.self) private var router
     @Query(sort: \Transaction.date, order: .reverse, animation: Theme.Motion.standard) private var transactions: [Transaction]
 
     @State private var formMode: TransactionFormView.Mode?
-    @State private var pendingDelete: Transaction?
-
-    private var logger: TransactionLogger { TransactionLogger(context: context) }
+    @State private var deleter: UndoableDelete?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        let grouping = TransactionGrouping(transactions)
+        let hidden = deleter?.pending?.id
+        let grouping = TransactionGrouping(transactions.filter { $0.id != hidden })
 
         NavigationStack {
             Group {
@@ -40,16 +41,51 @@ struct TransactionListView: View {
             .sheet(item: $formMode) { mode in
                 TransactionFormView(mode: mode)
             }
-            .confirmationDialog(
-                "Delete this transaction?",
-                isPresented: isConfirmingDelete,
-                titleVisibility: .visible,
-                presenting: pendingDelete
-            ) { transaction in
-                Button("Delete", role: .destructive) {
-                    withAnimation(Theme.Motion.standard) { try? logger.delete(transaction) }
+            .overlay(alignment: .bottom) {
+                if let pending = deleter?.pending {
+                    undoPill(pending)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .animation(Theme.Motion.standard, value: deleter?.pending)
+        }
+        .onAppear(perform: makeDeleter)
+        // Leaving the tab or the app finishes the delete.
+        .onDisappear { deleter?.finish() }
+        .onChange(of: scenePhase) { if scenePhase != .active { deleter?.finish() } }
+    }
+
+    private func makeDeleter() {
+        guard deleter == nil else { return }
+        let context = context
+        deleter = UndoableDelete { id in
+            let descriptor = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == id })
+            if let transaction = try? context.fetch(descriptor).first {
+                try? TransactionLogger(context: context).delete(transaction)
+                WidgetSnapshotWriter.refresh(context: context)
+            }
+        }
+    }
+
+    /// "Deleted Zambrero · Undo", floating above the tab bar.
+    private func undoPill(_ pending: UndoableDelete.Pending) -> some View {
+        HStack(spacing: Theme.Spacing.m) {
+            Label("Deleted \(pending.name)", systemImage: "trash")
+                .font(Theme.Fonts.secondary.weight(.medium))
+                .foregroundStyle(Theme.Colors.textPrimary)
+                .lineLimit(1)
+            Button("Undo") { deleter?.undo() }
+                .font(Theme.Fonts.secondary.weight(.semibold))
+                .foregroundStyle(Theme.Colors.mint)
+                .frame(minHeight: 44)
+        }
+        .padding(.leading, Theme.Spacing.m + 2)
+        .padding(.trailing, Theme.Spacing.m)
+        .glassEffect(.regular, in: Capsule())
+        .padding(.horizontal, Theme.Spacing.l)
+        .padding(.bottom, Theme.Spacing.s)
+        .onAppear {
+            AccessibilityNotification.Announcement("Deleted \(pending.name). Undo is available.").post()
         }
     }
 
@@ -117,7 +153,9 @@ struct TransactionListView: View {
 
     private func deleteAction(_ transaction: Transaction) -> some View {
         Button("Delete", systemImage: "trash", role: .destructive) {
-            pendingDelete = transaction
+            withAnimation(Theme.Motion.standard) {
+                deleter?.delete(id: transaction.id, name: transaction.merchant)
+            }
         }
     }
 
@@ -128,13 +166,6 @@ struct TransactionListView: View {
             .tracking(0.8)
             .foregroundStyle(Theme.Colors.textSecondary)
             .contentTransition(.numericText())
-    }
-
-    private var isConfirmingDelete: Binding<Bool> {
-        Binding(
-            get: { pendingDelete != nil },
-            set: { if !$0 { pendingDelete = nil } }
-        )
     }
 }
 
