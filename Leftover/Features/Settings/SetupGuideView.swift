@@ -61,7 +61,7 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
                 Step(id: 3, systemImage: "plus.circle", title: "New automation",
                      detail: "Shortcuts → Automation → + → Wallet"),
                 Step(id: 4, systemImage: "checkmark.circle", title: "Pick your card",
-                     detail: "Choose Run Immediately, then New Blank Automation"),
+                     detail: "Run Immediately, Next, then Create New Shortcut"),
                 Step(id: 5, systemImage: "square.and.arrow.down", title: "Add Log Transaction",
                      detail: "Search Leftover, tap Log Transaction"),
                 Step(id: 6, systemImage: "dollarsign.circle", title: "Fill in Amount",
