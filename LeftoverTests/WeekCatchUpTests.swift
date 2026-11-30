@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import SwiftData
 import Testing
@@ -5,8 +6,8 @@ import Testing
 
 private let melbourne = TimeZone(identifier: "Australia/Melbourne")!
 private let calendar = BudgetWeek.mondayCalendar(timeZone: melbourne)
-private func date(_ d: Int, _ h: Int = 12) -> Date {
-    calendar.date(from: DateComponents(year: 2026, month: 11, day: d, hour: h))!
+private func date(_ d: Int, _ h: Int = 12, _ m: Int = 0) -> Date {
+    calendar.date(from: DateComponents(year: 2026, month: 11, day: d, hour: h, minute: m))!
 }
 // 2026-11-23 is a Monday. "Now" is Wednesday 25 Nov, 9 am.
 private let now = date(25, 9)
@@ -73,6 +74,15 @@ struct ClaudeHistoryAPITests {
         #expect(items.count == 2)
         #expect(items[0] == WeekCatchUp.HistoryItem(merchant: "Lune", amountCents: 850, date: date(24), outgoing: true))
         #expect(items[1].outgoing == false)
+    }
+
+    @Test("Uses the time shown on the screenshot; noon only when there's none")
+    func times() throws {
+        let data = try reply(#"{"transactions":[{"merchant":"Corner Dumplings","amount":"25.90","date":"2026-11-24","time":"16:57","direction":"out"},{"merchant":"Taco Shed","amount":"26.40","date":"2026-11-24","time":"","direction":"out"},{"merchant":"Odd","amount":"5","date":"2026-11-24","time":"25:99","direction":"out"}]}"#)
+        let items = try ClaudeHistoryAPI.parse(data, timeZone: melbourne)
+        #expect(items[0].date == date(24, 16, 57))
+        #expect(items[1].date == date(24))
+        #expect(items[2].date == date(24))
     }
 
     @Test("The request tells the model today's date and sends only text")
@@ -181,5 +191,41 @@ struct BatchedImportTests {
         let result = try await importer.read(images: pages)
         #expect(result.candidates.map(\.merchant).sorted() == ["Shop p1", "Shop p2", "Shop p3"])
         #expect(result.unreadScreenshots == 3) // p4, bad and p6 were only in failed batches
+    }
+}
+
+struct TextRowsTests {
+    /// A piece at `y` (0 bottom, 1 top), starting at `x`, one line tall.
+    private func piece(_ text: String, x: Double, y: Double) -> TextRows.Piece {
+        TextRows.Piece(text: text, box: CGRect(x: x, y: y - 0.006, width: 0.3, height: 0.012))
+    }
+
+    @Test("Names and amounts that Vision returns separately are put back on their rows")
+    func rebuildsRows() {
+        // Vision's order: every name, then every amount.
+        let pieces = [
+            piece("Today", x: 0.04, y: 0.67),
+            piece("Corner Dumplings", x: 0.22, y: 0.61),
+            piece("4:57 pm", x: 0.22, y: 0.585),
+            piece("Alex Rivera", x: 0.22, y: 0.53),
+            piece("Taco Shed", x: 0.22, y: 0.42),
+            piece("+$17.70", x: 0.82, y: 0.668),
+            piece("-$25.90", x: 0.76, y: 0.612),
+            piece("+$50", x: 0.82, y: 0.531),
+            piece("-$26.40", x: 0.76, y: 0.419),
+        ]
+        #expect(TextRows.lines(from: pieces) == [
+            "Today   +$17.70",
+            "Corner Dumplings   -$25.90",
+            "4:57 pm",
+            "Alex Rivera   +$50",
+            "Taco Shed   -$26.40",
+        ])
+    }
+
+    @Test("Claude is told a date header's total is not a payment, and to skip reverted ones")
+    func promptRules() {
+        #expect(ClaudeHistoryAPI.systemPrompt.contains("day's total"))
+        #expect(ClaudeHistoryAPI.systemPrompt.contains("reverted"))
     }
 }

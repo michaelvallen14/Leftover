@@ -5,7 +5,8 @@ import SwiftData
 /// this week.
 struct WeekCatchUpImporter {
     let context: ModelContext
-    var recognizer: ScreenshotTextRecognizing = VisionTextRecognizer()
+    /// Row by row, so each amount stays next to its payment.
+    var recognizer: ScreenshotTextRecognizing = VisionTextRecognizer(groupsRows: true)
     let extractor: HistoryExtracting
     var now: () -> Date = { .now }
 
