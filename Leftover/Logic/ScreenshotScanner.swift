@@ -28,7 +28,8 @@ struct ScreenshotInput {
 /// For each screenshot:
 /// 1. Skip it if this exact screenshot was seen before, or it's over 2 days old.
 /// 2. Read its text on device (Vision). Ignore anything that isn't a Revolut
-///    or CommBank transfer confirmation; it never goes anywhere.
+///    or CommBank transfer confirmation; it never goes anywhere, and isn't
+///    remembered, so a later version of the reader can look at it again.
 /// 3. Parse payee, amount and date on device. Only if that fails for a
 ///    matched screenshot, send its TEXT (never the image) to the Claude API.
 /// 4. Skip it if a transaction with the same amount exists within ±1 day.
@@ -77,7 +78,8 @@ struct ScreenshotScanner {
 
             switch TransferTextParser.parse(lines: lines, capturedAt: capturedAt, calendar: calendar) {
             case .notATransfer:
-                markProcessed(hash)
+                // Not remembered: reading happens on the phone and is free,
+                // and a newer version of the reader may recognise it.
                 summary.notTransfers += 1
                 continue
             case .transfer(let parsed):

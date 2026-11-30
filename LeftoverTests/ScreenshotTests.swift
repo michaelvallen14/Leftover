@@ -199,6 +199,13 @@ struct ScreenshotScannerTests {
         #expect(extractor.receivedTexts.isEmpty)
     }
 
+    @Test("A screenshot that wasn't a transfer is read again next time, in case the reader has learnt it")
+    func nonTransfersNotRemembered() async throws {
+        _ = try await scanner().scan([screenshot("other")])
+        let second = try await scanner().scan([screenshot("other")])
+        #expect(second.notTransfers == 1 && second.alreadySeen == 0)
+    }
+
     @Test("Only a matched screenshot that can't be parsed is sent, as text, to the fallback")
     func fallback() async throws {
         let extractor = FakeExtractor()
