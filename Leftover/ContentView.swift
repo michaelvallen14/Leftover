@@ -34,6 +34,10 @@ struct ContentView: View {
         .sheet(item: $router.splitRequest) { request in
             SplitSheetLoader(transactionID: request.transactionID)
         }
+        .sheet(item: $router.recapWeek) { request in
+            WeeklyRecapView(weekStart: request.weekStart)
+                .environment(\.categoryCatalog, CategoryCatalog(customCategories))
+        }
         .sheet(isPresented: $router.isAddingTransaction) {
             TransactionFormView(mode: .add)
         }
@@ -47,6 +51,9 @@ struct ContentView: View {
             // Keep the widgets current whenever the app opens or goes away.
             defer { WidgetSnapshotWriter.refresh(context: context) }
             guard scenePhase == .active else { return }
+            if AppSettings.store.bool(forKey: AppSettings.Key.hasCompletedOnboarding) {
+                await RecapNotifications.askOnce()
+            }
             _ = try? RecurringRunner(context: context).addDuePayments()
             WidgetSnapshotWriter.refresh(context: context)
             await refreshCategorySuggestions()

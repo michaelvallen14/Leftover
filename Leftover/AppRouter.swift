@@ -18,9 +18,20 @@ final class AppRouter {
 
     var selectedTab: Tab = .home
     var splitRequest: SplitRequest?
+    /// The recap being shown, by its week's Monday.
+    var recapWeek: RecapRequest?
     var isAddingTransaction = false
     /// The first-launch setup, also reopened from Settings.
     var isShowingOnboarding = false
+
+    struct RecapRequest: Identifiable, Equatable {
+        let weekStart: Date
+        var id: Date { weekStart }
+    }
+
+    func openRecap(weekStart: Date) {
+        recapWeek = RecapRequest(weekStart: weekStart)
+    }
 
     func openSplit(for transactionID: UUID) {
         splitRequest = SplitRequest(transactionID: transactionID)

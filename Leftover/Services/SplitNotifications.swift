@@ -51,6 +51,12 @@ final class SplitNotificationHandler: NSObject, UNUserNotificationCenterDelegate
         didReceive response: UNNotificationResponse
     ) async {
         let info = response.notification.request.content
+        if info.categoryIdentifier == RecapNotifications.categoryID,
+           let seconds = info.userInfo[RecapNotifications.weekStartKey] as? Double {
+            let weekStart = Date(timeIntervalSinceReferenceDate: seconds)
+            await MainActor.run { AppRouter.shared.openRecap(weekStart: weekStart) }
+            return
+        }
         guard info.categoryIdentifier == SplitNotifications.categoryID,
               let idString = info.userInfo[SplitNotifications.transactionIDKey] as? String,
               let id = UUID(uuidString: idString)

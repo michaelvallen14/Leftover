@@ -10,6 +10,8 @@ nonisolated enum AppSettings {
         static let splitRemindersEnabled = "splitRemindersEnabled"
         static let splitThresholdCents = "splitThresholdCents"
         static let hasCompletedOnboarding = "hasCompletedOnboarding"
+        static let weeklyRecapEnabled = "weeklyRecapEnabled"
+        static let recapPermissionAsked = "recapPermissionAsked"
     }
 
     static let defaultWeeklyBudgetCents = 85_000

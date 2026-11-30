@@ -20,6 +20,8 @@ enum WidgetSnapshotWriter {
     }
 
     static func save(_ summary: BudgetSummary, now: Date = .now) {
+        // The Sunday recap carries this week's numbers, so it's kept current too.
+        RecapNotifications.schedule(summary: summary, now: now)
         let snapshot = WidgetSnapshot(
             weekStart: BudgetWeek(containing: now).start,
             spentCents: summary.spentCents,

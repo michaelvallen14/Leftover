@@ -8,10 +8,13 @@ struct SettingsView: View {
     private var splitRemindersEnabled = false
     @AppStorage(AppSettings.Key.splitThresholdCents, store: AppSettings.store)
     private var splitThresholdCents = AppSettings.defaultSplitThresholdCents
+    @AppStorage(AppSettings.Key.weeklyRecapEnabled, store: AppSettings.store)
+    private var weeklyRecapEnabled = true
 
     @AppStorage(WallpaperSettings.Key.wallpaper, store: AppGroup.defaults)
     private var wallpaper: Wallpaper = .default
 
+    @Environment(\.modelContext) private var context
     @Query private var recurringPayments: [RecurringPayment]
     @Query private var customCategories: [CustomCategory]
 
@@ -87,12 +90,15 @@ struct SettingsView: View {
                         amountRow("For taps over", text: $thresholdText, field: .threshold)
                             .transition(.opacity)
                     }
+                    Toggle("Sunday recap", isOn: recapToggle)
+                        .tint(Theme.Colors.mint)
+                        .foregroundStyle(Theme.Colors.textPrimary)
                 } header: {
                     sectionHeader("Logging")
                 } footer: {
                     Text(permissionDenied
                          ? "Notifications are off for Leftover. Turn them on in the iOS Settings app."
-                         : "The reminder comes after a big Apple Pay tap at food, entertainment or somewhere new.")
+                         : "The reminder comes after a big Apple Pay tap at food, entertainment or somewhere new. The recap arrives Sundays at 8 pm.")
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }
                 .listRowBackground(GroupedRowFill())
@@ -177,6 +183,24 @@ struct SettingsView: View {
                     let granted = await SplitNotifications.requestPermission()
                     splitRemindersEnabled = granted
                     permissionDenied = !granted
+                }
+            }
+        )
+    }
+
+    /// Turning the recap on asks for notification permission if needed;
+    /// turning it off cancels the one waiting for Sunday.
+    private var recapToggle: Binding<Bool> {
+        Binding(
+            get: { weeklyRecapEnabled },
+            set: { isOn in
+                weeklyRecapEnabled = isOn
+                Task { @MainActor in
+                    if isOn {
+                        let granted = await SplitNotifications.requestPermission()
+                        permissionDenied = !granted
+                    }
+                    WidgetSnapshotWriter.refresh(context: context)
                 }
             }
         )

@@ -101,11 +101,21 @@ private struct HistoryHeader: View {
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
-            AvatarView(mood: AvatarMood(fractionUsed: week.fractionUsed), size: leftySize, animated: true)
-                .id(AvatarMood(fractionUsed: week.fractionUsed))
-                .transition(.opacity)
-                .padding(.top, Theme.Spacing.s)
-                .accessibilityHidden(true)
+            // Tap Lefty for that week's recap.
+            Button { AppRouter.shared.openRecap(weekStart: week.start) } label: {
+                VStack(spacing: Theme.Spacing.xs) {
+                    AvatarView(mood: AvatarMood(fractionUsed: week.fractionUsed), size: leftySize, animated: true)
+                        .id(AvatarMood(fractionUsed: week.fractionUsed))
+                        .transition(.opacity)
+                    Text("Recap")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.Colors.mint)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, Theme.Spacing.s)
+            .accessibilityLabel("Open this week's recap")
         }
     }
 }
@@ -295,7 +305,7 @@ private struct WeekReplayChart: View {
 
 /// The running total as a smooth line, from Monday's start to the last day
 /// that has happened. Animatable, so switching weeks morphs the line.
-private struct SpendCurve: Shape {
+struct SpendCurve: Shape {
     /// Heights (0 bottom, 1 top) at the end of each day, plus how far
     /// across the line reaches.
     struct Points: VectorArithmetic {
@@ -381,7 +391,7 @@ private struct SpendCurve: Shape {
     }
 }
 
-private struct SpendArea: Shape {
+struct SpendArea: Shape {
     var points: SpendCurve.Points
 
     var animatableData: SpendCurve.Points {
