@@ -101,22 +101,34 @@ private struct HistoryHeader: View {
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
-            // Tap Lefty for that week's recap.
-            Button { AppRouter.shared.openRecap(weekStart: week.start) } label: {
-                VStack(spacing: Theme.Spacing.xs) {
-                    AvatarView(mood: AvatarMood(fractionUsed: week.fractionUsed), size: leftySize, animated: true)
-                        .id(AvatarMood(fractionUsed: week.fractionUsed))
-                        .transition(.opacity)
-                    Text("Recap")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.Colors.mint)
-                }
-                .contentShape(Rectangle())
+            // Tap Lefty for that week's recap, once the week is wrapped.
+            if WeeklyRecap.isAvailable(for: week, now: now) {
+                recapButton
+            } else {
+                AvatarView(mood: AvatarMood(fractionUsed: week.fractionUsed), size: leftySize, animated: true)
+                    .id(AvatarMood(fractionUsed: week.fractionUsed))
+                    .transition(.opacity)
+                    .padding(.top, Theme.Spacing.s)
+                    .accessibilityHidden(true)
             }
-            .buttonStyle(.plain)
-            .padding(.top, Theme.Spacing.s)
-            .accessibilityLabel("Open this week's recap")
         }
+    }
+
+    private var recapButton: some View {
+        Button { AppRouter.shared.openRecap(weekStart: week.start) } label: {
+            VStack(spacing: Theme.Spacing.xs) {
+                AvatarView(mood: AvatarMood(fractionUsed: week.fractionUsed), size: leftySize, animated: true)
+                    .id(AvatarMood(fractionUsed: week.fractionUsed))
+                    .transition(.opacity)
+                Text("Recap")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.Colors.mint)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, Theme.Spacing.s)
+        .accessibilityLabel("Open this week's recap")
     }
 }
 

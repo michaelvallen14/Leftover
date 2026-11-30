@@ -67,6 +67,21 @@ struct WeeklyRecapTests {
     func average() {
         #expect(WeeklyRecap(weeks: weeks([800, 816, 760]), index: 2, categoryTotals: [:]).versusAverageCents == -4_800)
         #expect(WeeklyRecap(weeks: weeks([760]), index: 0, categoryTotals: [:]).versusAverageCents == nil)
+        // One earlier week isn't "usual".
+        #expect(WeeklyRecap(weeks: weeks([800, 760]), index: 1, categoryTotals: [:]).versusAverageCents == nil)
+    }
+
+    @Test("Past weeks always have a recap; this week only from Sunday 8 pm")
+    func availability() {
+        let monday = calendar.date(from: DateComponents(year: 2026, month: 11, day: 30))!
+        let thisWeek = SpendingHistory.Week(start: monday, budgetCents: 85_000, dailyCents: Array(repeating: 0, count: 7), daysElapsed: 2, isThisWeek: true)
+        let tuesday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 15))!
+        let sunday7pm = calendar.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 19, minute: 59))!
+        let sunday8pm = calendar.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 20))!
+        #expect(!WeeklyRecap.isAvailable(for: thisWeek, now: tuesday, calendar: calendar))
+        #expect(!WeeklyRecap.isAvailable(for: thisWeek, now: sunday7pm, calendar: calendar))
+        #expect(WeeklyRecap.isAvailable(for: thisWeek, now: sunday8pm, calendar: calendar))
+        #expect(WeeklyRecap.isAvailable(for: weeks([760])[0], now: tuesday, calendar: calendar))
     }
 
     @Test("Top category and biggest day")

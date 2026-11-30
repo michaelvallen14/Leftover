@@ -12,7 +12,8 @@ nonisolated struct WeeklyRecap: Equatable, Sendable {
     let topCategory: (id: CategoryID, cents: Int)?
     /// Monday = 0.
     let biggestDay: (day: Int, cents: Int)?
-    /// Spent minus the average of the earlier weeks shown. Nil for a first week.
+    /// Spent minus the average of the earlier weeks shown. Nil with fewer
+    /// than 2 earlier weeks: one week isn't "usual".
     let versusAverageCents: Int?
     /// Weeks in a row on or under budget, ending with this one. 0 if it
     /// went over.
@@ -46,7 +47,7 @@ nonisolated struct WeeklyRecap: Equatable, Sendable {
         biggestDay = maxDay.flatMap { $0.element > 0 ? (day: $0.offset, cents: $0.element) : nil }
 
         let earlier = weeks[..<index]
-        versusAverageCents = earlier.isEmpty
+        versusAverageCents = earlier.count < 2
             ? nil
             : week.spentCents - earlier.map(\.spentCents).reduce(0, +) / earlier.count
 
@@ -67,6 +68,15 @@ nonisolated struct WeeklyRecap: Equatable, Sendable {
         let uncategorised = week.spentCents - categoryTotals.values.reduce(0, +)
         if rest + uncategorised > 0 { lines.append((name: "Everything else", cents: rest + uncategorised)) }
         return lines
+    }
+
+    /// A week only has a recap once it's wrapped: past weeks always, this
+    /// week from Sunday 8 pm, when the recap notification goes out.
+    static func isAvailable(for week: SpendingHistory.Week, now: Date,
+                            calendar: Calendar = BudgetWeek.mondayCalendar()) -> Bool {
+        guard week.isThisWeek else { return true }
+        guard let wrap = RecapNotifications.fireDate(for: now, calendar: calendar) else { return false }
+        return now >= wrap
     }
 
     /// "$90 under budget." / "Over by $160." / "Right on budget."
