@@ -19,10 +19,10 @@ struct ScanScreenshotsIntent: AppIntent {
         Summary("Scan \(\.$screenshots) for transfers")
     }
 
-    /// Returns how many were added, and always says what happened (shown by
-    /// Shortcuts, and as a notification when something was added).
+    /// Returns how many were added. Runs silently: no Shortcuts dialog, so the
+    /// only thing you see is Leftover's own notification when something was added.
     @MainActor
-    func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog {
+    func perform() async throws -> some IntentResult & ReturnsValue<Int> {
         let scanner = ScreenshotScanner(
             context: SharedModelContainer.shared.mainContext,
             recognizer: VisionTextRecognizer(),
@@ -34,6 +34,6 @@ struct ScanScreenshotsIntent: AppIntent {
             WidgetSnapshotWriter.refresh(context: SharedModelContainer.shared.mainContext)
             await ScanNotifications.sendAdded(message: message)
         }
-        return .result(value: summary.added, dialog: IntentDialog(stringLiteral: message))
+        return .result(value: summary.added)
     }
 }
