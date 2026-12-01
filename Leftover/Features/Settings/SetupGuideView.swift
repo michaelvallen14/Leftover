@@ -18,7 +18,7 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
         case .applePay: "Apple Pay taps"
         case .transfers: "Bank transfers"
         case .receipts: "Receipt emails"
-        case .orders: "Food & shopping apps"
+        case .orders: "Paying in apps"
         }
     }
 
@@ -28,7 +28,7 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
         case .applePay: "Every tap is added on its own"
         case .transfers: "Screenshot a transfer and it's added"
         case .receipts: "Online orders added from their receipt email"
-        case .orders: "Reply with the amount after an order"
+        case .orders: "Reply with the amount after paying in an app"
         }
     }
 
@@ -56,7 +56,7 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
         case .applePay: "creditcard"
         case .transfers: "camera.viewfinder"
         case .receipts: "envelope.badge"
-        case .orders: "takeoutbag.and.cup.and.straw"
+        case .orders: "apps.iphone"
         }
     }
 
@@ -147,16 +147,16 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
                      detail: "Settings → Notifications → Leftover → Allow Notifications"),
                 Step(id: 2, systemImage: "plus.circle", title: "New automation",
                      detail: "Shortcuts → Automation → + → App"),
-                Step(id: 3, systemImage: "takeoutbag.and.cup.and.straw", title: "Pick your apps",
-                     detail: "HungryPanda, Uber Eats, DoorDash… Tick Is Closed, untick Is Opened, choose Run Immediately, then Next"),
+                Step(id: 3, systemImage: "apps.iphone", title: "Pick your apps",
+                     detail: "Uber, DiDi, HungryPanda, DoorDash… Tick Is Closed, untick Is Opened, choose Run Immediately, then Next"),
                 Step(id: 4, systemImage: "plus.rectangle.on.rectangle", title: "Start an empty shortcut",
                      detail: "Tap Create New Shortcut (or New Blank Automation, depending on your iOS)"),
-                Step(id: 5, systemImage: "questionmark.bubble", title: "Add Ask About Order",
-                     detail: "Search Leftover, tap Ask About Order"),
+                Step(id: 5, systemImage: "questionmark.bubble", title: "Add Ask About Payment",
+                     detail: "Search Leftover, tap Ask About Payment"),
                 Step(id: 6, systemImage: "character.cursor.ibeam", title: "Name the app (optional)",
-                     detail: "Type HungryPanda. Picked several apps? Leave it empty and reply \u{201C}32.74 HungryPanda\u{201D}"),
+                     detail: "Type Uber. Picked several apps? Leave it empty and reply \u{201C}32.74 Uber\u{201D}"),
                 Step(id: 7, systemImage: "hand.thumbsup", title: "Tap Done",
-                     detail: "After ordering, close the app, hold Leftover's notification and type the amount"),
+                     detail: "After paying, close the app, hold Leftover's notification and type the amount"),
             ]
         }
     }

@@ -187,7 +187,7 @@ struct OrderPromptTests {
         #expect(OrderPrompt.parseReply("32.74 HungryPanda", app: nil) == .init(amountCents: 3_274, merchant: "HungryPanda"))
         #expect(OrderPrompt.parseReply("kfc $12.50", app: "DoorDash") == .init(amountCents: 1_250, merchant: "kfc"))
         #expect(OrderPrompt.parseReply("1,204.10 at Big Shop", app: nil) == .init(amountCents: 120_410, merchant: "Big Shop"))
-        #expect(OrderPrompt.parseReply("15", app: nil) == .init(amountCents: 1_500, merchant: "Food order"))
+        #expect(OrderPrompt.parseReply("15", app: nil) == .init(amountCents: 1_500, merchant: "App payment"))
         #expect(OrderPrompt.parseReply("nothing", app: "HungryPanda") == nil)
         #expect(OrderPrompt.parseReply("0", app: "HungryPanda") == nil)
     }
@@ -202,9 +202,9 @@ struct OrderPromptTests {
 
     @Test("Wording with and without an app name")
     func wording() {
-        #expect(OrderPrompt.title(app: "HungryPanda") == "Ordered on HungryPanda?")
-        #expect(OrderPrompt.title(app: OrderPrompt.appName("  ")) == "Ordered something?")
-        #expect(OrderPrompt.body(app: nil).contains("32.74 HungryPanda"))
+        #expect(OrderPrompt.title(app: "HungryPanda") == "Paid on HungryPanda?")
+        #expect(OrderPrompt.title(app: OrderPrompt.appName("  ")) == "Paid for something?")
+        #expect(OrderPrompt.body(app: nil).contains("32.74 Uber"))
     }
 
     @Test("HungryPanda is food by default")

@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import UserNotifications
 
-/// Sends the "Ordered on …? Reply with the amount" notification and logs the
+/// Sends the "Paid on …? Reply with the amount" notification and logs the
 /// reply without opening the app.
 enum OrderPromptNotifications {
     nonisolated static let categoryID = "ORDER_PROMPT"

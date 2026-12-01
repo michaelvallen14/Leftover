@@ -12,7 +12,7 @@ nonisolated enum PaymentWay: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .tap: "Tap in shops"
         case .transfers: "Bank transfers"
-        case .food: "Food apps"
+        case .food: "Paying in apps"
         case .online: "Online shopping"
         }
     }
@@ -21,7 +21,7 @@ nonisolated enum PaymentWay: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .tap: "Apple Pay, cards in Wallet"
         case .transfers: "Revolut, CommBank"
-        case .food: "HungryPanda, Uber Eats"
+        case .food: "Uber, DiDi, HungryPanda"
         case .online: "Shops that email receipts"
         }
     }

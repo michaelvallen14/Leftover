@@ -1,12 +1,12 @@
 import AppIntents
 
-/// Called by a Shortcuts App automation when you close a food or shopping
-/// app (HungryPanda, Uber Eats, DoorDash…). Sends a notification you can
+/// Called by a Shortcuts App automation when you close an app you pay
+/// inside (Uber, DiDi, HungryPanda, DoorDash…). Sends a notification you can
 /// reply to with the amount, without opening Leftover.
 struct AskAboutOrderIntent: AppIntent {
-    static let title: LocalizedStringResource = "Ask About Order"
+    static let title: LocalizedStringResource = "Ask About Payment"
     static let description = IntentDescription(
-        "Sends a notification asking if you ordered something. Reply with the amount to log it. Asks at most once every 15 minutes per app."
+        "Sends a notification asking if you paid for something in the app you just closed. Reply with the amount to log it. Asks at most once every 15 minutes per app."
     )
 
     /// Optional: with several apps in one automation, leave it empty and
@@ -15,7 +15,7 @@ struct AskAboutOrderIntent: AppIntent {
     var app: String?
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Ask if I ordered on \(\.$app)")
+        Summary("Ask if I paid on \(\.$app)")
     }
 
     @MainActor
