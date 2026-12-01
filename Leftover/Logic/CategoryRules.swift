@@ -27,7 +27,7 @@ nonisolated struct CategoryRules {
             .groceries: ["coles", "woolworths", "woolies", "aldi", "iga", "costco", "harris farm"],
             .foodAndDrink: ["uber eats", "menulog", "doordash", "mcdonalds", "mcdonald", "kfc",
                             "hungry jacks", "guzman y gomez", "grill d", "starbucks", "gong cha",
-                            "dominos", "nandos", "subway", "zambrero"],
+                            "dominos", "nandos", "subway", "zambrero", "hungrypanda", "hungry panda"],
             .transport: ["uber", "didi", "myki", "opal", "ptv", "translink", "ampol", "caltex",
                          "bp", "shell", "secure parking", "wilson parking", "linkt", "citylink"],
             .shopping: ["kmart", "target", "big w", "jb hi fi", "officeworks", "bunnings",

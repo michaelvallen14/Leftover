@@ -24,10 +24,11 @@ nonisolated struct BudgetEntry: Equatable, Sendable {
     }
 
     /// Rent & Bills sit outside the weekly budget. Transfers read from
-    /// screenshots only count once checked, since the amount may be misread.
+    /// screenshots and receipts read from emails only count once checked,
+    /// since the amount may be misread.
     var countsTowardBudget: Bool {
         if !categoryCountsTowardBudget { return false }
-        if source == .screenshot && needsReview { return false }
+        if source.countsOnlyOnceChecked && needsReview { return false }
         return true
     }
 }

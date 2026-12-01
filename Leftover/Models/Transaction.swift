@@ -7,6 +7,14 @@ nonisolated enum TransactionSource: String, Codable, CaseIterable, Sendable {
     case manual
     case screenshot
     case subscription
+    /// Read from a receipt email (online shopping, deliveries).
+    case email
+
+    /// Read by the app (from a screenshot or an email) rather than typed or
+    /// tapped, so the amount could be misread: it only counts once checked.
+    var countsOnlyOnceChecked: Bool {
+        self == .screenshot || self == .email
+    }
 }
 
 /// A single outgoing payment. Money is stored as integer cents.

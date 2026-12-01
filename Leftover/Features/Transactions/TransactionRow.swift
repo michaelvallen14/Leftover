@@ -40,6 +40,7 @@ struct TransactionRow: View {
         case .manual: "Manual"
         case .screenshot: "Transfer"
         case .subscription: "Recurring"
+        case .email: "Receipt"
         }
     }
 }

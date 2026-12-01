@@ -42,7 +42,7 @@ nonisolated enum SiriAnswers {
     ) -> Int {
         let week = BudgetWeek(containing: now, calendar: calendar)
         return entries
-            .filter { $0.category == category && week.contains($0.date) && !($0.source == .screenshot && $0.needsReview) }
+            .filter { $0.category == category && week.contains($0.date) && !($0.source.countsOnlyOnceChecked && $0.needsReview) }
             .reduce(0) { $0 + $1.myShareCents }
     }
 }

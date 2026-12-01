@@ -7,11 +7,12 @@ enum SplitNotifications {
     nonisolated static let splitActionID = "SPLIT"
     nonisolated static let transactionIDKey = "transactionID"
 
-    /// Registers the notification's "Split" button. Needs no permission.
+    /// Registers the notification buttons: "Split", and the order prompt's
+    /// reply box. Needs no permission.
     static func registerCategory() {
         let split = UNNotificationAction(identifier: splitActionID, title: "Split", options: [.foreground])
         let category = UNNotificationCategory(identifier: categoryID, actions: [split], intentIdentifiers: [])
-        UNUserNotificationCenter.current().setNotificationCategories([category])
+        UNUserNotificationCenter.current().setNotificationCategories([category, OrderPromptNotifications.category])
     }
 
     /// Asked only when the user turns the reminder on in Settings.
@@ -51,6 +52,13 @@ final class SplitNotificationHandler: NSObject, UNUserNotificationCenterDelegate
         didReceive response: UNNotificationResponse
     ) async {
         let info = response.notification.request.content
+        if info.categoryIdentifier == OrderPromptNotifications.categoryID {
+            guard let reply = response as? UNTextInputNotificationResponse else { return }
+            let app = info.userInfo[OrderPromptNotifications.appKey] as? String
+            let orderedAt = response.notification.date
+            await OrderPromptNotifications.handleReply(reply.userText, app: app, orderedAt: orderedAt)
+            return
+        }
         if info.categoryIdentifier == RecapNotifications.categoryID,
            let seconds = info.userInfo[RecapNotifications.weekStartKey] as? Double {
             let weekStart = Date(timeIntervalSinceReferenceDate: seconds)

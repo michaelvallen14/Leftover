@@ -1,10 +1,13 @@
 import SwiftUI
 
-/// The two one-time Shortcuts setups, each with its own short steps.
+/// The one-time Shortcuts setups, each with its own short steps.
 nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
-    case applePay, transfers
+    case applePay, transfers, receipts, orders
 
     var id: String { rawValue }
+
+    /// The two shown during first-time setup. The others live in Settings.
+    static let core: [SetupGuide] = [.applePay, .transfers]
 
     struct Step: Identifiable, Sendable {
         let id: Int
@@ -17,6 +20,28 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .applePay: "Apple Pay taps"
         case .transfers: "Bank transfers"
+        case .receipts: "Receipt emails"
+        case .orders: "Food & shopping apps"
+        }
+    }
+
+    /// The line under the title in Settings.
+    var settingsDetail: String {
+        switch self {
+        case .applePay: "Every tap is added on its own"
+        case .transfers: "Screenshot a transfer and it's added"
+        case .receipts: "Online orders added from their receipt email"
+        case .orders: "Reply with the amount after an order"
+        }
+    }
+
+    /// The icon tile colour in Settings.
+    var settingsColor: UInt32 {
+        switch self {
+        case .applePay: 0x2D69B0
+        case .transfers: 0xB0397A
+        case .receipts: 0x6B44C9
+        case .orders: 0xC7742A
         }
     }
 
@@ -24,6 +49,8 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .applePay: "Every tap logs itself"
         case .transfers: "Screenshot a transfer, done"
+        case .receipts: "Receipt emails log themselves"
+        case .orders: "Reply with the amount, done"
         }
     }
 
@@ -31,6 +58,8 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .applePay: "creditcard"
         case .transfers: "camera.viewfinder"
+        case .receipts: "envelope.badge"
+        case .orders: "takeoutbag.and.cup.and.straw"
         }
     }
 
@@ -38,6 +67,8 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .applePay: CategoryCatalog.builtInColor(.transport)
         case .transfers: CategoryCatalog.builtInColor(.entertainment)
+        case .receipts: CategoryCatalog.builtInColor(.entertainment)
+        case .orders: CategoryCatalog.builtInColor(.foodAndDrink)
         }
     }
 
@@ -46,6 +77,8 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .applePay: "setupDoneApplePay"
         case .transfers: "setupDoneTransfers"
+        case .receipts: "setupDoneReceipts"
+        case .orders: "setupDoneOrders"
         }
     }
 
@@ -89,6 +122,42 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
                      detail: "Search Leftover, tap Scan Screenshots. It picks up the screenshots by itself"),
                 Step(id: 6, systemImage: "hand.thumbsup", title: "Tap Done",
                      detail: "Screenshot a transfer, close your bank app, check To review"),
+            ]
+        case .receipts:
+            [
+                Step(id: 1, systemImage: "envelope", title: "Add your email to Mail",
+                     detail: "Settings → Apps → Mail → Mail Accounts → Add Account. Use the one your receipts go to"),
+                Step(id: 2, systemImage: "plus.circle", title: "New automation",
+                     detail: "Shortcuts → Automation → + → Email"),
+                Step(id: 3, systemImage: "tray", title: "Pick your account",
+                     detail: "Tap Account and choose it. If it needs more, set Subject Contains to order, then repeat these steps for receipt and invoice"),
+                Step(id: 4, systemImage: "bolt.circle", title: "Run Immediately",
+                     detail: "Not Run After Confirmation. Notify When Run can be off. Tap Next"),
+                Step(id: 5, systemImage: "plus.rectangle.on.rectangle", title: "Start an empty shortcut",
+                     detail: "Tap Create New Shortcut (or New Blank Automation, depending on your iOS)"),
+                Step(id: 6, systemImage: "envelope.open", title: "Add Log Receipt Email",
+                     detail: "Search Leftover, tap Log Receipt Email"),
+                Step(id: 7, systemImage: "text.cursor", title: "Fill in Email",
+                     detail: "Tap Email → Shortcut Input. Optional: tap the arrow, set Subject → Shortcut Input › Subject"),
+                Step(id: 8, systemImage: "hand.thumbsup", title: "Tap Done",
+                     detail: "Receipts land in To review. Other emails are skipped on your phone and never sent anywhere"),
+            ]
+        case .orders:
+            [
+                Step(id: 1, systemImage: "bell.badge", title: "Allow notifications",
+                     detail: "Settings → Notifications → Leftover → Allow Notifications"),
+                Step(id: 2, systemImage: "plus.circle", title: "New automation",
+                     detail: "Shortcuts → Automation → + → App"),
+                Step(id: 3, systemImage: "takeoutbag.and.cup.and.straw", title: "Pick your apps",
+                     detail: "HungryPanda, Uber Eats, DoorDash… Tick Is Closed, untick Is Opened, choose Run Immediately, then Next"),
+                Step(id: 4, systemImage: "plus.rectangle.on.rectangle", title: "Start an empty shortcut",
+                     detail: "Tap Create New Shortcut (or New Blank Automation, depending on your iOS)"),
+                Step(id: 5, systemImage: "questionmark.bubble", title: "Add Ask About Order",
+                     detail: "Search Leftover, tap Ask About Order"),
+                Step(id: 6, systemImage: "character.cursor.ibeam", title: "Name the app (optional)",
+                     detail: "Type HungryPanda. Picked several apps? Leave it empty and reply \u{201C}32.74 HungryPanda\u{201D}"),
+                Step(id: 7, systemImage: "hand.thumbsup", title: "Tap Done",
+                     detail: "After ordering, close the app, hold Leftover's notification and type the amount"),
             ]
         }
     }

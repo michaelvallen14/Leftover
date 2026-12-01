@@ -1,0 +1,213 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import Leftover
+
+private let melbourne = TimeZone(identifier: "Australia/Melbourne")!
+private let calendar: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = melbourne
+    return calendar
+}()
+
+private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int = 0) -> Date {
+    calendar.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min))!
+}
+
+/// Made-up shops and orders only.
+private enum Emails {
+    static let order = ReceiptEmail(subject: "Your Threadline order #48213 is confirmed", body: """
+    <html><head><style>.x{color:red}</style></head><body>
+    <p>Hi there,</p><p>Thanks for shopping with Threadline!</p>
+    <table><tr><td>Linen shirt</td><td>&#36;49.95</td></tr>
+    <tr><td>Shipping</td><td>$10.00</td></tr>
+    <tr><td><b>Total</b></td><td><b>$59.95 AUD</b></td></tr></table>
+    </body></html>
+    """)
+    static let shipped = ReceiptEmail(subject: "Your Threadline order has shipped", body: "Order #48213 total $59.95 is on its way.")
+    static let promo = ReceiptEmail(subject: "Summer SALE: 40% off everything", body: "Order now. Dresses from $29.")
+    static let chat = ReceiptEmail(subject: "Dinner Friday?", body: "Are you free at 7? Bring the board game.")
+    static let noAmount = ReceiptEmail(subject: "Your order", body: "We received your order and will email you when it's ready.")
+}
+
+struct ReceiptEmailFilterTests {
+    @Test("A real-looking receipt passes; shipping updates, promos and chats don't")
+    func filter() {
+        #expect(ReceiptEmailFilter.looksLikeReceipt(Emails.order))
+        #expect(!ReceiptEmailFilter.looksLikeReceipt(Emails.shipped))
+        #expect(!ReceiptEmailFilter.looksLikeReceipt(Emails.promo))
+        #expect(!ReceiptEmailFilter.looksLikeReceipt(Emails.chat))
+        #expect(!ReceiptEmailFilter.looksLikeReceipt(Emails.noAmount))
+        // Works with no subject at all (Shortcuts may only pass the body).
+        #expect(ReceiptEmailFilter.looksLikeReceipt(ReceiptEmail(body: "Tax invoice\nTotal paid: A$23.40")))
+    }
+
+    @Test("HTML is turned into plain lines, without styles, and capped")
+    func plainText() {
+        let text = ReceiptEmailFilter.plainText(Emails.order.body)
+        #expect(text.contains("Thanks for shopping with Threadline!"))
+        #expect(text.contains("$49.95") && text.contains("Total"))
+        #expect(!text.contains("<") && !text.contains("color:red"))
+        #expect(ReceiptEmailFilter.plainText(String(repeating: "a ", count: 20_000)).count == ReceiptEmailFilter.maxCharacters)
+    }
+}
+
+struct ClaudeReceiptAPITests {
+    private func reply(_ payload: String) -> Data {
+        try! JSONSerialization.data(withJSONObject: ["stop_reason": "end_turn", "content": [["type": "text", "text": payload]]])
+    }
+
+    @Test("The request carries the email's text, not its HTML")
+    func requestBody() throws {
+        let json = String(decoding: try ClaudeReceiptAPI.requestBody(email: Emails.order, receivedAt: date(2026, 12, 1, 14)), as: UTF8.self)
+        #expect(json.contains("Threadline") && json.contains("59.95"))
+        #expect(!json.contains("<table>"))
+    }
+
+    @Test("A receipt reply becomes a purchase; a far-off date falls back to when the email arrived")
+    func parse() throws {
+        let received = date(2026, 12, 1, 14)
+        let parsed = try ClaudeReceiptAPI.parse(
+            reply(#"{"is_receipt":true,"merchant":"Threadline","total":"$59.95","date":"2026-12-01 13:52"}"#),
+            receivedAt: received, timeZone: melbourne
+        )
+        #expect(parsed == ParsedReceipt(merchant: "Threadline", amountCents: 5_995, date: date(2026, 12, 1, 13, 52)))
+
+        let oldDate = try ClaudeReceiptAPI.parse(
+            reply(#"{"is_receipt":true,"merchant":"Threadline","total":"59.95","date":"2025-03-02 10:00"}"#),
+            receivedAt: received, timeZone: melbourne
+        )
+        #expect(oldDate?.date == received)
+
+        let none = try ClaudeReceiptAPI.parse(
+            reply(#"{"is_receipt":false,"merchant":"","total":"","date":""}"#), receivedAt: received
+        )
+        #expect(none == nil)
+    }
+}
+
+private final class FakeReceiptReader: ReceiptExtracting {
+    var result: ParsedReceipt?
+    var fails = false
+    private(set) var calls = 0
+
+    init(_ result: ParsedReceipt?) { self.result = result }
+
+    func extractReceipt(from email: ReceiptEmail, receivedAt: Date) async throws -> ParsedReceipt? {
+        calls += 1
+        if fails { throw URLError(.notConnectedToInternet) }
+        return result
+    }
+}
+
+@MainActor
+struct ReceiptEmailImporterTests {
+    private let container: ModelContainer
+    private let now = date(2026, 12, 1, 14)
+
+    init() throws {
+        container = try SharedModelContainer.inMemory()
+    }
+
+    private var context: ModelContext { container.mainContext }
+
+    private func importer(_ reader: ReceiptExtracting?) -> ReceiptEmailImporter {
+        ReceiptEmailImporter(context: context, extractor: reader, now: { now })
+    }
+
+    private func transactions() throws -> [Transaction] {
+        try context.fetch(FetchDescriptor<Transaction>())
+    }
+
+    private let threadline = ParsedReceipt(merchant: "Threadline", amountCents: 5_995, date: date(2026, 12, 1, 13, 52))
+
+    @Test("A receipt is saved for review, as a Receipt, and doesn't count until checked")
+    func savesForReview() async throws {
+        let outcome = try await importer(FakeReceiptReader(threadline)).importEmail(Emails.order)
+        #expect(outcome == .added(merchant: "Threadline", amountCents: 5_995))
+        let saved = try #require(try transactions().first)
+        #expect(saved.source == .email && saved.needsReview)
+        #expect(saved.date == date(2026, 12, 1, 13, 52))
+        let entry = BudgetEntry(date: saved.date, myShareCents: 5_995, category: nil, source: .email, needsReview: true)
+        #expect(!entry.countsTowardBudget)
+    }
+
+    @Test("Emails that don't look like receipts never reach Claude")
+    func filteredOnPhone() async throws {
+        let reader = FakeReceiptReader(threadline)
+        for email in [Emails.chat, Emails.promo, Emails.shipped] {
+            #expect(try await importer(reader).importEmail(email) == .notAReceipt)
+        }
+        #expect(reader.calls == 0)
+        #expect(try transactions().isEmpty)
+    }
+
+    @Test("The same email twice is read once")
+    func sameEmailTwice() async throws {
+        let reader = FakeReceiptReader(threadline)
+        _ = try await importer(reader).importEmail(Emails.order)
+        let second = try await importer(reader).importEmail(Emails.order)
+        #expect(second == .alreadySeen)
+        let count = try transactions().count
+        #expect(reader.calls == 1 && count == 1)
+    }
+
+    @Test("Order confirmed + receipt for the same order adds it once")
+    func sameOrderTwoEmails() async throws {
+        _ = try await importer(FakeReceiptReader(threadline)).importEmail(Emails.order)
+        let later = ParsedReceipt(merchant: "THREADLINE Australia", amountCents: 5_995, date: date(2026, 12, 3, 9))
+        let second = ReceiptEmail(subject: "Receipt for order #48213", body: "Total paid $59.95")
+        #expect(try await importer(FakeReceiptReader(later)).importEmail(second) == .duplicate)
+        #expect(try transactions().count == 1)
+    }
+
+    @Test("Offline: nothing saved, and the email can be tried again")
+    func offline() async throws {
+        let reader = FakeReceiptReader(threadline)
+        reader.fails = true
+        #expect(try await importer(reader).importEmail(Emails.order) == .unreadable)
+        reader.fails = false
+        #expect(try await importer(reader).importEmail(Emails.order) == .added(merchant: "Threadline", amountCents: 5_995))
+    }
+
+    @Test("Known shops get their category from the rules")
+    func ruleCategory() async throws {
+        let receipt = ParsedReceipt(merchant: "Uniqlo", amountCents: 3_990, date: now)
+        _ = try await importer(FakeReceiptReader(receipt)).importEmail(ReceiptEmail(subject: "Order confirmation", body: "Total $39.90"))
+        #expect(try transactions().first?.category == .shopping)
+    }
+}
+
+struct OrderPromptTests {
+    @Test("Replies: amount alone, with a shop before or after, with a $")
+    func parseReply() {
+        #expect(OrderPrompt.parseReply("32.74", app: "HungryPanda") == .init(amountCents: 3_274, merchant: "HungryPanda"))
+        #expect(OrderPrompt.parseReply("$18", app: "Uber Eats") == .init(amountCents: 1_800, merchant: "Uber Eats"))
+        #expect(OrderPrompt.parseReply("32.74 HungryPanda", app: nil) == .init(amountCents: 3_274, merchant: "HungryPanda"))
+        #expect(OrderPrompt.parseReply("kfc $12.50", app: "DoorDash") == .init(amountCents: 1_250, merchant: "kfc"))
+        #expect(OrderPrompt.parseReply("1,204.10 at Big Shop", app: nil) == .init(amountCents: 120_410, merchant: "Big Shop"))
+        #expect(OrderPrompt.parseReply("15", app: nil) == .init(amountCents: 1_500, merchant: "Food order"))
+        #expect(OrderPrompt.parseReply("nothing", app: "HungryPanda") == nil)
+        #expect(OrderPrompt.parseReply("0", app: "HungryPanda") == nil)
+    }
+
+    @Test("Asks at most once every 15 minutes")
+    func cooldown() {
+        let now = date(2026, 12, 1, 19)
+        #expect(OrderPrompt.shouldAsk(lastAsked: nil, now: now))
+        #expect(!OrderPrompt.shouldAsk(lastAsked: now.addingTimeInterval(-5 * 60), now: now))
+        #expect(OrderPrompt.shouldAsk(lastAsked: now.addingTimeInterval(-16 * 60), now: now))
+    }
+
+    @Test("Wording with and without an app name")
+    func wording() {
+        #expect(OrderPrompt.title(app: "HungryPanda") == "Ordered on HungryPanda?")
+        #expect(OrderPrompt.title(app: OrderPrompt.appName("  ")) == "Ordered something?")
+        #expect(OrderPrompt.body(app: nil).contains("32.74 HungryPanda"))
+    }
+
+    @Test("HungryPanda is food by default")
+    func hungryPandaRule() {
+        #expect(CategoryRules(userRules: [:]).match("HungryPanda") == .foodAndDrink)
+    }
+}

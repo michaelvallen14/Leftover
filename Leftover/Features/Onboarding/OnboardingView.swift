@@ -118,7 +118,7 @@ struct OnboardingView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
-            ForEach(SetupGuide.allCases) { guide in
+            ForEach(SetupGuide.core) { guide in
                 SetupGuideCard(guide: guide) { openGuide = guide }
             }
             // Started mid-week? Offer to add what was spent since Monday.

@@ -16,6 +16,8 @@ struct SettingsView: View {
     private var weeklyRecapEnabled = true
     @AppStorage(SetupGuide.applePay.doneKey, store: AppSettings.store) private var applePayDone = false
     @AppStorage(SetupGuide.transfers.doneKey, store: AppSettings.store) private var transfersDone = false
+    @AppStorage(SetupGuide.receipts.doneKey, store: AppSettings.store) private var receiptsDone = false
+    @AppStorage(SetupGuide.orders.doneKey, store: AppSettings.store) private var ordersDone = false
 
     @AppStorage(WallpaperSettings.Key.wallpaper, store: AppGroup.defaults)
     private var wallpaper: Wallpaper = .default
@@ -33,6 +35,15 @@ struct SettingsView: View {
     @FocusState private var focusedField: Field?
 
     private enum Field { case budget, threshold }
+
+    private func isDone(_ guide: SetupGuide) -> Bool {
+        switch guide {
+        case .applePay: applePayDone
+        case .transfers: transfersDone
+        case .receipts: receiptsDone
+        case .orders: ordersDone
+        }
+    }
 
     private var checklist: SetupChecklist.Status {
         SetupChecklist.Status(applePayDone: applePayDone, transfersDone: transfersDone,
@@ -77,11 +88,9 @@ struct SettingsView: View {
                 Section {
                     ForEach(SetupGuide.allCases) { guide in
                         NavigationLink(value: guide) {
-                            SettingsRow(icon: guide == .applePay ? "creditcard" : "camera.viewfinder",
-                                        color: guide == .applePay ? 0x2D69B0 : 0xB0397A,
-                                        title: guide.title,
-                                        detail: guide == .applePay ? "Every tap is added on its own" : "Screenshot a transfer and it's added") {
-                                StatusPill(done: guide == .applePay ? applePayDone : transfersDone)
+                            SettingsRow(icon: guide.systemImage, color: guide.settingsColor,
+                                        title: guide.title, detail: guide.settingsDetail) {
+                                StatusPill(done: isDone(guide))
                             }
                         }
                     }
