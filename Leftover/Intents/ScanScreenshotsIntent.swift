@@ -26,7 +26,7 @@ struct ScanScreenshotsIntent: AppIntent {
         let scanner = ScreenshotScanner(
             context: SharedModelContainer.shared.mainContext,
             recognizer: VisionTextRecognizer(),
-            extractor: AppSettings.claudeReadingAllowed ? Secrets.claudeAPIKey.map { ClaudeTransferClient(apiKey: $0) } : nil
+            extractor: TextReaders.transferReader()
         )
         let summary = try await scanner.scan(screenshots.map { ScreenshotInput(data: $0.data) })
         let message = ScanReport.message(for: summary, screenshotCount: screenshots.count)

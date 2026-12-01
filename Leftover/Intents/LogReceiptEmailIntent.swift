@@ -29,7 +29,7 @@ struct LogReceiptEmailIntent: AppIntent {
         let context = SharedModelContainer.shared.mainContext
         let importer = ReceiptEmailImporter(
             context: context,
-            extractor: AppSettings.claudeReadingAllowed ? Secrets.claudeAPIKey.map { ClaudeReceiptClient(apiKey: $0) } : nil
+            extractor: TextReaders.receiptReader()
         )
         let outcome = try await importer.importEmail(ReceiptEmail(subject: subject ?? "", body: email))
         if case .added(let merchant, let cents) = outcome {

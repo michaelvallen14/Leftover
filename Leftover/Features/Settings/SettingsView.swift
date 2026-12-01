@@ -99,16 +99,31 @@ struct SettingsView: View {
                         SettingsRow(icon: "calendar.badge.clock", color: 0x4553B5, title: "Catch up on this week",
                                     detail: "Add earlier payments from bank screenshots")
                     }
-                    SettingsRow(icon: "text.viewfinder", color: 0xB4683A, title: "Read with Claude",
-                                detail: "Needed for receipt emails and screenshots your phone can't read") {
-                        Toggle("Read with Claude", isOn: $claudeReadingAllowed)
-                            .labelsHidden()
-                            .tint(Theme.Colors.mint)
+                    if TextReaders.onDeviceAvailable {
+                        SettingsRow(icon: "apple.intelligence", color: 0x4F6BF2, title: "Reads on your iPhone",
+                                    detail: "Apple Intelligence reads receipt emails and tricky screenshots") {
+                            EmptyView()
+                        }
+                        SettingsRow(icon: "text.viewfinder", color: 0xB4683A, title: "Claude as backup",
+                                    detail: "Only if your iPhone can't read one") {
+                            Toggle("Claude as backup", isOn: $claudeReadingAllowed)
+                                .labelsHidden()
+                                .tint(Theme.Colors.mint)
+                        }
+                    } else {
+                        SettingsRow(icon: "text.viewfinder", color: 0xB4683A, title: "Read with Claude",
+                                    detail: "Needed for receipt emails and screenshots your phone can't read") {
+                            Toggle("Read with Claude", isOn: $claudeReadingAllowed)
+                                .labelsHidden()
+                                .tint(Theme.Colors.mint)
+                        }
                     }
                 } header: {
                     sectionHeader("Automatic logging", blurb: "Set these up once and spending logs itself.")
                 } footer: {
-                    Text("When on, the text of receipt emails and of transfer screenshots your phone can't read is sent to Anthropic's Claude to pick out the shop, amount and date. Other emails, your photos and the rest of your data never leave your phone.")
+                    Text(TextReaders.onDeviceAvailable
+                         ? "Receipt emails and tricky screenshots are read on your iPhone by Apple Intelligence. Nothing leaves your phone unless Claude as backup is on; then only the text of one it couldn't read is sent to Anthropic."
+                         : "When on, the text of receipt emails and of transfer screenshots your phone can't read is sent to Anthropic's Claude to pick out the shop, amount and date. Other emails, your photos and the rest of your data never leave your phone.")
                         .font(Theme.Fonts.rowDetail)
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }

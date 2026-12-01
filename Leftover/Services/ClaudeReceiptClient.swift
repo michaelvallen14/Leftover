@@ -69,28 +69,12 @@ nonisolated enum ClaudeReceiptAPI {
         }
     }
 
-    /// A receipt's own date is used only if it's within the week before the
-    /// email arrived; otherwise the arrival time is the payment time.
     static func parse(_ data: Data, receivedAt: Date, timeZone: TimeZone = .current) throws -> ParsedReceipt? {
         let text = try ClaudeAPI.structuredText(from: data)
         guard let payload = try? JSONDecoder().decode(Payload.self, from: Data(text.utf8)) else {
             throw ClaudeAPI.APIError.unexpectedResponse
         }
-        let merchant = payload.merchant.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard payload.isReceipt, !merchant.isEmpty,
-              let cents = AmountParser.cents(from: payload.total).map(abs), cents > 0
-        else { return nil }
-
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = timeZone
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        var date = receivedAt
-        if let stated = formatter.date(from: payload.date),
-           stated <= receivedAt.addingTimeInterval(3_600),
-           stated >= receivedAt.addingTimeInterval(-7 * 86_400) {
-            date = stated
-        }
-        return ParsedReceipt(merchant: merchant, amountCents: cents, date: date)
+        return ReadFields.receipt(isReceipt: payload.isReceipt, merchant: payload.merchant, total: payload.total,
+                                  date: payload.date, receivedAt: receivedAt, timeZone: timeZone)
     }
 }

@@ -211,3 +211,49 @@ struct OrderPromptTests {
         #expect(CategoryRules(userRules: [:]).match("HungryPanda") == .foodAndDrink)
     }
 }
+
+struct TextReaderTests {
+    @Test("If Apple's model fails, the backup reads it; with no backup the error stands")
+    func fallback() async throws {
+        let broken = FakeReceiptReader(nil)
+        broken.fails = true
+        let backup = FakeReceiptReader(ParsedReceipt(merchant: "Threadline", amountCents: 5_995, date: .now))
+        let read = try await FallbackReceiptReader(first: broken, second: backup).extractReceipt(from: Emails.order, receivedAt: .now)
+        #expect(read?.merchant == "Threadline" && backup.calls == 1)
+        await #expect(throws: (any Error).self) {
+            try await FallbackReceiptReader(first: broken, second: nil).extractReceipt(from: Emails.order, receivedAt: .now)
+        }
+    }
+
+    @Test("\"Not a receipt\" from Apple's model is final: the backup isn't asked")
+    func notAReceiptIsFinal() async throws {
+        let backup = FakeReceiptReader(ParsedReceipt(merchant: "X", amountCents: 1, date: .now))
+        let read = try await FallbackReceiptReader(first: FakeReceiptReader(nil), second: backup).extractReceipt(from: Emails.order, receivedAt: .now)
+        #expect(read == nil && backup.calls == 0)
+    }
+
+    @Test("Apple's on-device model reads a real-looking receipt", .enabled(if: TextReaders.onDeviceAvailable))
+    func onDeviceReceipt() async throws {
+        let received = Date.now
+        let read = try #require(try await AppleReceiptReader().extractReceipt(from: Emails.order, receivedAt: received))
+        #expect(read.amountCents == 5_995)
+        #expect(read.merchant.lowercased().contains("threadline"))
+    }
+
+    @Test("Apple's on-device model says a chat isn't a receipt", .enabled(if: TextReaders.onDeviceAvailable))
+    func onDeviceNotReceipt() async throws {
+        let read = try await AppleReceiptReader().extractReceipt(
+            from: ReceiptEmail(subject: "Dinner Friday?", body: "Are you free at 7? It's $20 each for the set menu."),
+            receivedAt: .now
+        )
+        #expect(read == nil)
+    }
+
+    @Test("Apple's on-device model reads a transfer the parser couldn't", .enabled(if: TextReaders.onDeviceAvailable))
+    func onDeviceTransfer() async throws {
+        let text = "9:41\nPaid A$45.00 to\nRiver Pham\nReceipt no: N1234\nToday 6:12pm\nDone"
+        let read = try #require(try await AppleTransferReader().extractTransfer(fromText: text, bank: .commBank, capturedAt: .now))
+        #expect(read.amountCents == 4_500)
+        #expect(read.payee.lowercased().contains("river"))
+    }
+}

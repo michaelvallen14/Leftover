@@ -69,16 +69,7 @@ nonisolated enum ClaudeTransferAPI {
         guard let payload = try? JSONDecoder().decode(Payload.self, from: Data(text.utf8)) else {
             throw ClaudeAPI.APIError.unexpectedResponse
         }
-        let payee = payload.payee.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard payload.isTransfer, !payee.isEmpty,
-              let cents = AmountParser.cents(from: payload.amount).map(abs), cents > 0
-        else { return nil }
-
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = timeZone
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        let date = formatter.date(from: payload.date) ?? capturedAt
-        return ParsedTransfer(bank: bank, payee: payee, amountCents: cents, date: date)
+        return ReadFields.transfer(isTransfer: payload.isTransfer, payee: payload.payee, amount: payload.amount,
+                                   date: payload.date, bank: bank, capturedAt: capturedAt, timeZone: timeZone)
     }
 }
