@@ -87,6 +87,8 @@ struct TransactionLogger {
             try rememberPayeeCorrection(from: transaction.merchant, to: newName)
         }
         transaction.merchant = newName
+        // Saving the edit form confirms the amount, so it's no longer an estimate.
+        transaction.isEstimate = false
         transaction.amountCents = amountCents
         transaction.date = date
 

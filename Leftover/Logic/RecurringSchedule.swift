@@ -12,10 +12,11 @@ nonisolated enum RecurringSchedule {
         switch frequency {
         case .weekly:
             return calendar.date(byAdding: .day, value: 7 * index, to: startDay) ?? startDay
-        case .monthly:
+        case .monthly, .quarterly:
+            let step = frequency == .quarterly ? 3 : 1
             let parts = calendar.dateComponents([.year, .month, .day], from: startDay)
             guard let year = parts.year, let month = parts.month, let anchorDay = parts.day,
-                  let firstOfMonth = calendar.date(from: DateComponents(year: year, month: month + index, day: 1)),
+                  let firstOfMonth = calendar.date(from: DateComponents(year: year, month: month + index * step, day: 1)),
                   let daysInMonth = calendar.range(of: .day, in: .month, for: firstOfMonth)?.count
             else { return startDay }
             return calendar.date(byAdding: .day, value: min(anchorDay, daysInMonth) - 1, to: firstOfMonth) ?? firstOfMonth
@@ -43,11 +44,13 @@ nonisolated enum RecurringSchedule {
         return due
     }
 
-    /// Average cost per month: weekly payments count 52 weeks / 12 months.
+    /// Average cost per month: weekly payments count 52 weeks / 12 months,
+    /// quarterly ones a third.
     static func monthlyCents(amountCents: Int, frequency: RecurringFrequency) -> Int {
         switch frequency {
         case .monthly: amountCents
         case .weekly: Int((Double(amountCents) * 52 / 12).rounded())
+        case .quarterly: Int((Double(amountCents) / 3).rounded())
         }
     }
 

@@ -38,6 +38,9 @@ final class Transaction {
     /// For recurring payments: which payment and due date this is, so the
     /// same due date is never added twice.
     var recurringKey: String?
+    /// A bill added at its usual amount (power, water). Cleared once the
+    /// real amount is entered.
+    var isEstimate: Bool = false
     /// Set when you paid for a group: what each other person owes you.
     @Relationship(deleteRule: .cascade, inverse: \SplitShare.transaction)
     var splits: [SplitShare] = []

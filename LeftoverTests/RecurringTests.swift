@@ -143,3 +143,78 @@ struct RecurringRunnerTests {
         #expect(summary.spentCents == 1_899)
     }
 }
+
+@MainActor
+struct RegularPaymentKindTests {
+    private let container: ModelContainer
+    init() throws { container = try SharedModelContainer.inMemory() }
+    private var context: ModelContext { container.mainContext }
+
+    private func runner(at date: Date) -> RecurringRunner {
+        RecurringRunner(context: context, now: { date }, calendar: calendar)
+    }
+
+    @Test("Quarterly bills come every 3 months, keeping the day (31st → last day)")
+    func quarterly() {
+        let dates = (0..<4).map { RecurringSchedule.occurrence($0, start: day(2026, 8, 31), frequency: .quarterly, calendar: calendar) }
+        #expect(dates == [day(2026, 8, 31), day(2026, 11, 30), day(2027, 2, 28), day(2027, 5, 31)])
+        #expect(RecurringSchedule.monthlyCents(amountCents: 24_000, frequency: .quarterly) == 8_000)
+    }
+
+    @Test("Estimates are added as estimates and wait in To review")
+    func estimates() throws {
+        context.insert(RecurringPayment(name: "Electricity", amountCents: 24_000, frequency: .quarterly,
+                                        category: .rentAndBills, firstDueDate: day(2026, 11, 3), amountKind: .estimate))
+        #expect(try runner(at: day(2026, 11, 28)).addDuePayments() == 1)
+        let bill = try #require(try context.fetch(FetchDescriptor<Transaction>()).first)
+        #expect(bill.isEstimate && bill.needsReview && bill.amountCents == 24_000)
+
+        // Entering the real amount clears the estimate.
+        try TransactionLogger(context: context).update(bill, merchant: "Electricity", amountCents: 26_315,
+                                                       date: bill.date, category: .rentAndBills)
+        #expect(!bill.isEstimate && !bill.needsReview && bill.amountCents == 26_315)
+    }
+
+    @Test("\"Not sure yet\" is never added until filled in, then starts from its date")
+    func notSureYet() throws {
+        let spotify = RecurringPayment(name: "Spotify", amountCents: 0, frequency: .monthly,
+                                       category: .subscriptions, firstDueDate: day(2026, 1, 1), amountKind: .unknown)
+        context.insert(spotify)
+        #expect(spotify.needsDetails)
+        #expect(try runner(at: day(2026, 11, 28)).addDuePayments() == 0)
+
+        spotify.amountKind = .exact
+        spotify.amountCents = 1_399
+        runner(at: day(2026, 11, 28)).reschedule(spotify, nextDueDate: day(2026, 11, 20), frequency: .monthly)
+        #expect(try runner(at: day(2026, 11, 28)).addDuePayments() == 1) // only 20 Nov, not every month since January
+    }
+
+    @Test("Chips match saved payments by name; rows read clearly")
+    func presets() {
+        let saved = RecurringPayment(name: "netflix ", amountCents: 1_899, frequency: .monthly,
+                                     category: .subscriptions, firstDueDate: day(2026, 12, 14))
+        let netflix = RecurringPreset.subscriptions.first { $0.name == "Netflix" }!
+        #expect(RecurringPreset.match(netflix, in: [saved]) === saved)
+        #expect(RecurringPreset.amountText(for: saved) == "$18.99")
+
+        let water = RecurringPayment(name: "Water", amountCents: 18_000, frequency: .quarterly,
+                                     category: .rentAndBills, firstDueDate: day(2027, 1, 10), amountKind: .estimate)
+        #expect(RecurringPreset.amountText(for: water) == "~$180.00")
+        #expect(RecurringPreset.note(for: water, calendar: calendar).hasPrefix("Quarterly · estimate"))
+
+        let unknown = RecurringPayment(name: "Gym", amountCents: 0, frequency: .weekly,
+                                       category: .subscriptions, firstDueDate: .now, amountKind: .unknown)
+        #expect(RecurringPreset.amountText(for: unknown) == "—")
+        #expect(RecurringPreset.note(for: unknown) == "Add amount and date")
+    }
+
+    @Test("Utilities start as quarterly estimates; subscriptions count in the budget, bills don't")
+    func presetDefaults() {
+        for name in ["Electricity", "Gas", "Water", "Hot water"] {
+            let preset = RecurringPreset.bills.first { $0.name == name }!
+            #expect(preset.kind == .estimate && preset.frequency == .quarterly)
+        }
+        #expect(RecurringPreset.subscriptions.allSatisfy { $0.category == .subscriptions })
+        #expect(RecurringPreset.bills.allSatisfy { $0.category == .rentAndBills })
+    }
+}

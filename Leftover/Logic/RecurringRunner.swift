@@ -15,7 +15,7 @@ struct RecurringRunner {
     @discardableResult
     func addDuePayments() throws -> Int {
         var added = 0
-        for payment in try context.fetch(FetchDescriptor<RecurringPayment>()) {
+        for payment in try context.fetch(FetchDescriptor<RecurringPayment>()) where !payment.needsDetails {
             let due = RecurringSchedule.dueOccurrences(
                 start: payment.scheduleStart,
                 frequency: payment.frequency,
@@ -31,9 +31,10 @@ struct RecurringRunner {
                     amountCents: payment.amountCents,
                     date: date,
                     source: .subscription,
-                    needsReview: false,
+                    needsReview: payment.amountKind == .estimate,
                     createdAt: now()
                 )
+                transaction.isEstimate = payment.amountKind == .estimate
                 transaction.category = payment.category
                 transaction.recurringKey = key
                 context.insert(transaction)

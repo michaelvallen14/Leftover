@@ -4,7 +4,7 @@ import SwiftUI
 /// few personal touches. Shown once to new users, and again from
 /// Settings › Run setup again. Every step can be changed later in Settings.
 struct OnboardingView: View {
-    private enum Step: Int, CaseIterable { case welcome, budget, logging, personalise }
+    private enum Step: Int, CaseIterable { case welcome, budget, regular, logging, personalise }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -38,6 +38,7 @@ struct OnboardingView: View {
             TabView(selection: $step) {
                 welcome.tag(Step.welcome)
                 budget.tag(Step.budget)
+                regular.tag(Step.regular)
                 logging.tag(Step.logging)
                 personalise.tag(Step.personalise)
             }
@@ -46,8 +47,8 @@ struct OnboardingView: View {
 
             pageDots
             primaryButton
-            if step == .logging && nextGuide != nil {
-                Button("I'll do this later") { advance() }
+            if (step == .logging && nextGuide != nil) || step == .regular {
+                Button(step == .regular ? "Skip, I'll add them later" : "I'll do this later") { advance() }
                     .font(Theme.Fonts.body)
                     .foregroundStyle(Theme.Colors.textSecondary)
                     .frame(minHeight: 44)
@@ -114,11 +115,29 @@ struct OnboardingView: View {
         .scrollDismissesKeyboard(.interactively)
     }
 
+    /// Subscriptions, rent and bills: added now so they log themselves.
+    private var regular: some View {
+        ScrollView {
+            VStack(spacing: Theme.Spacing.m) {
+                stepLabel(2)
+                title("What do you pay regularly?")
+                Text("Tap what you have. Not sure of the amount? Add it anyway and fill it in later.")
+                    .font(Theme.Fonts.body)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                RegularPaymentsStep()
+            }
+            .padding(.bottom, Theme.Spacing.m)
+        }
+        .scrollIndicators(.hidden)
+    }
+
     /// "How do you usually pay?": pick ways, and only their setups are shown.
     private var logging: some View {
         ScrollView {
             VStack(spacing: Theme.Spacing.m) {
-                stepLabel(2)
+                stepLabel(3)
                 title("How do you usually pay?")
                 Text("Pick all that fit. Leftover only sets up what you need.")
                     .font(Theme.Fonts.body)
@@ -205,7 +224,7 @@ struct OnboardingView: View {
 
     private var personalise: some View {
         VStack(spacing: Theme.Spacing.m) {
-            stepLabel(3)
+            stepLabel(4)
             title("Make it yours")
             VStack(spacing: 0) {
                 Toggle(isOn: reminderToggle) {
@@ -246,7 +265,7 @@ struct OnboardingView: View {
     // MARK: - Pieces
 
     private func stepLabel(_ number: Int) -> some View {
-        Text("STEP \(number) OF 3")
+        Text("STEP \(number) OF 4")
             .font(Theme.Fonts.sectionHeader)
             .tracking(0.8)
             .foregroundStyle(Theme.Colors.textSecondary)

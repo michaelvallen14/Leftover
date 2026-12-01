@@ -73,7 +73,7 @@ struct SettingsView: View {
                     }
                     NavigationLink { RecurringListView() } label: {
                         SettingsRow(icon: "repeat", color: 0x86652A, title: "Recurring",
-                                    detail: "Rent and bills, logged for you but kept outside your budget",
+                                    detail: "Subscriptions, rent and bills, logged on the day",
                                     value: recurringSummary)
                     }
                     NavigationLink { CategoriesView() } label: {
@@ -294,9 +294,11 @@ struct SettingsView: View {
         }
     }
 
-    /// "$1,883/mo", or empty when there are none.
+    /// "$1,883/mo", "2 to fill in", or empty when there are none.
     private var recurringSummary: String {
         guard !recurringPayments.isEmpty else { return "" }
+        let waiting = recurringPayments.filter(\.needsDetails).count
+        if waiting > 0 { return "\(waiting) to fill in" }
         let monthly = recurringPayments.reduce(0) {
             $0 + RecurringSchedule.monthlyCents(amountCents: $1.amountCents, frequency: $1.frequency)
         }

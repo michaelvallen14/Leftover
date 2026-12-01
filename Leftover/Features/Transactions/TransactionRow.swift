@@ -17,7 +17,7 @@ struct TransactionRow: View {
                     .foregroundStyle(Theme.Colors.textSecondary)
             }
             Spacer(minLength: Theme.Spacing.s)
-            Text(MoneyFormatter.string(cents: transaction.amountCents))
+            Text((transaction.isEstimate ? "~" : "") + MoneyFormatter.string(cents: transaction.amountCents))
                 .font(Theme.Fonts.rowAmountStrong)
                 .foregroundStyle(Theme.Colors.textPrimary)
         }
@@ -28,6 +28,7 @@ struct TransactionRow: View {
         let time = transaction.date.formatted(date: .omitted, time: .shortened)
         // Only confirmed or rule-matched categories show here, never a suggestion.
         let detail = transaction.needsReview ? sourceLabel : (transaction.category.map { catalog.info(for: $0).name } ?? sourceLabel)
+        if transaction.isEstimate { return "Estimate · tap to enter the real bill" }
         let split = transaction.splits.isEmpty
             ? ""
             : " · your share \(MoneyFormatter.string(cents: transaction.myShareCents))"
