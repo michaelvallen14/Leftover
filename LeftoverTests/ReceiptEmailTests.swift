@@ -319,3 +319,35 @@ struct ReceiptAttachmentTests {
         #expect(OrderPrompt.parseReply("59.95", app: "Online order")?.merchant == "Online order")
     }
 }
+
+struct SetupPlanTests {
+    @Test("Only the picked ways get a guide, Apple Pay first")
+    func guides() {
+        #expect(SetupPlan.guides(for: [.online, .tap]) == [.applePay, .receipts])
+        #expect(SetupPlan.guides(for: [.food, .transfers]) == [.transfers, .orders])
+        #expect(SetupPlan.guides(for: []).isEmpty)
+    }
+
+    @Test("Summary counts automations")
+    func summary() {
+        #expect(SetupPlan.summary(for: []) == "")
+        #expect(SetupPlan.summary(for: [.tap]) == "1 automation · about a minute")
+        #expect(SetupPlan.summary(for: [.tap, .food, .online]) == "3 automations · about 3 minutes")
+    }
+
+    @Test("The button goes to the first guide not done yet, then nothing")
+    func next() {
+        let ways: Set<PaymentWay> = [.tap, .food]
+        #expect(SetupPlan.nextGuide(for: ways, isDone: { _ in false }) == .applePay)
+        #expect(SetupPlan.nextGuide(for: ways, isDone: { $0 == .applePay }) == .orders)
+        #expect(SetupPlan.nextGuide(for: ways, isDone: { _ in true }) == nil)
+    }
+
+    @Test("Picks are saved and read back; never picked = Apple Pay only")
+    func storage() {
+        #expect(SetupPlan.decode(nil) == [.tap])
+        #expect(SetupPlan.decode("") == [])
+        #expect(SetupPlan.decode(SetupPlan.encode([.food, .online])) == [.food, .online])
+        #expect(SetupPlan.encode([.online, .tap]) == "tap,online")
+    }
+}

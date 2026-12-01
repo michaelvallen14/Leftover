@@ -13,6 +13,7 @@ nonisolated enum AppSettings {
         static let weeklyRecapEnabled = "weeklyRecapEnabled"
         static let recapPermissionAsked = "recapPermissionAsked"
         static let claudeReadingAllowed = "claudeReadingAllowed"
+        static let paymentWays = "paymentWays"
     }
 
     static let defaultWeeklyBudgetCents = 85_000

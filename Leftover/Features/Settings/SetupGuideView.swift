@@ -6,9 +6,6 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    /// The two shown during first-time setup. The others live in Settings.
-    static let core: [SetupGuide] = [.applePay, .transfers]
-
     struct Step: Identifiable, Sendable {
         let id: Int
         let systemImage: String
@@ -67,7 +64,7 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .applePay: CategoryCatalog.builtInColor(.transport)
         case .transfers: CategoryCatalog.builtInColor(.entertainment)
-        case .receipts: CategoryCatalog.builtInColor(.entertainment)
+        case .receipts: CategoryCatalog.builtInColor(.shopping)
         case .orders: CategoryCatalog.builtInColor(.foodAndDrink)
         }
     }

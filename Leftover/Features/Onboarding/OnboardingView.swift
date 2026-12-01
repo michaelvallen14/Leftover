@@ -17,6 +17,12 @@ struct OnboardingView: View {
     private var hasCompletedOnboarding = false
     @AppStorage(WallpaperSettings.Key.wallpaper, store: AppGroup.defaults)
     private var wallpaper: Wallpaper = .default
+    @AppStorage(AppSettings.Key.paymentWays, store: AppSettings.store)
+    private var paymentWaysText: String?
+    @AppStorage(SetupGuide.applePay.doneKey, store: AppSettings.store) private var applePayDone = false
+    @AppStorage(SetupGuide.transfers.doneKey, store: AppSettings.store) private var transfersDone = false
+    @AppStorage(SetupGuide.receipts.doneKey, store: AppSettings.store) private var receiptsDone = false
+    @AppStorage(SetupGuide.orders.doneKey, store: AppSettings.store) private var ordersDone = false
 
     @State private var step: Step = .welcome
     @State private var openGuide: SetupGuide?
@@ -40,7 +46,7 @@ struct OnboardingView: View {
 
             pageDots
             primaryButton
-            if step == .logging {
+            if step == .logging && nextGuide != nil {
                 Button("I'll do this later") { advance() }
                     .font(Theme.Fonts.body)
                     .foregroundStyle(Theme.Colors.textSecondary)
@@ -58,7 +64,7 @@ struct OnboardingView: View {
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { showingCatchUp = false } } }
             }
         }
-        .sheet(item: $openGuide) { guide in
+        .sheet(item: $openGuide, onDismiss: openNextGuideIfDone) { guide in
             NavigationStack {
                 SetupGuideView(guide: guide)
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { openGuide = nil } } }
@@ -108,33 +114,92 @@ struct OnboardingView: View {
         .scrollDismissesKeyboard(.interactively)
     }
 
+    /// "How do you usually pay?": pick ways, and only their setups are shown.
     private var logging: some View {
-        VStack(spacing: Theme.Spacing.m) {
-            stepLabel(2)
-            title("Log spending automatically")
-            Text("A one-time step in Shortcuts. About a minute each.")
-                .font(Theme.Fonts.body)
-                .foregroundStyle(Theme.Colors.textSecondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer()
-            ForEach(SetupGuide.core) { guide in
-                SetupGuideCard(guide: guide) { openGuide = guide }
-            }
-            // Started mid-week? Offer to add what was spent since Monday.
-            if WeekCatchUp.isWorthOffering(now: .now) {
-                Button { showingCatchUp = true } label: {
-                    Label("Already spent since Monday? Catch up", systemImage: "arrow.counterclockwise")
-                        .font(Theme.Fonts.body.weight(.semibold))
-                        .foregroundStyle(Theme.Colors.mint)
-                        .frame(minHeight: 44)
+        ScrollView {
+            VStack(spacing: Theme.Spacing.m) {
+                stepLabel(2)
+                title("How do you usually pay?")
+                Text("Pick all that fit. Leftover only sets up what you need.")
+                    .font(Theme.Fonts.body)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    ForEach(PaymentWay.allCases) { way in
+                        PaymentWayTile(way: way, isOn: paymentWays.contains(way)) { toggle(way) }
+                    }
+                }
+                planCard
+                // Started mid-week? Offer to add what was spent since Monday.
+                if WeekCatchUp.isWorthOffering(now: .now) {
+                    Button { showingCatchUp = true } label: {
+                        Label("Already spent since Monday? Catch up", systemImage: "arrow.counterclockwise")
+                            .font(Theme.Fonts.body.weight(.semibold))
+                            .foregroundStyle(Theme.Colors.mint)
+                            .frame(minHeight: 44)
+                    }
                 }
             }
-            loggingCard(
-                color: CategoryCatalog.builtInColor(.other), symbol: "mic",
-                title: "Siri", detail: "\u{201C}Log spending in Leftover\u{201D}. Ready already", action: nil
-            )
-            Spacer()
+            .padding(.bottom, Theme.Spacing.m)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    /// "YOUR SETUP": one row per automation, ticked off as each is done.
+    private var planCard: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("YOUR SETUP")
+                    .font(Theme.Fonts.sectionHeader)
+                    .padding(.leading, Theme.Spacing.xs)
+                    .tracking(0.9)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                Spacer()
+                Text(SetupPlan.summary(for: paymentWays))
+                    .font(Theme.Fonts.rowDetail.weight(.semibold))
+                    .foregroundStyle(Theme.Colors.mint)
+            }
+            if plan.isEmpty {
+                Text("Nothing to set up. Log by hand, or say \u{201C}Log spending in Leftover\u{201D} to Siri.")
+                    .font(Theme.Fonts.rowDetail)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ForEach(plan) { guide in
+                    SetupGuideCard(guide: guide) { openGuide = guide }
+                }
+            }
+        }
+        .padding(.top, Theme.Spacing.s)
+        .animation(Theme.Motion.standard, value: plan)
+    }
+
+    private var paymentWays: Set<PaymentWay> { SetupPlan.decode(paymentWaysText) }
+    private var plan: [SetupGuide] { SetupPlan.guides(for: paymentWays) }
+    private var nextGuide: SetupGuide? { SetupPlan.nextGuide(for: paymentWays, isDone: isDone) }
+
+    private func toggle(_ way: PaymentWay) {
+        var ways = paymentWays
+        if ways.contains(way) { ways.remove(way) } else { ways.insert(way) }
+        paymentWaysText = SetupPlan.encode(ways)
+    }
+
+    private func isDone(_ guide: SetupGuide) -> Bool {
+        switch guide {
+        case .applePay: applePayDone
+        case .transfers: transfersDone
+        case .receipts: receiptsDone
+        case .orders: ordersDone
+        }
+    }
+
+    /// Finishing one guide ("I've done this") opens the next straight away.
+    private func openNextGuideIfDone() {
+        guard step == .logging, let next = nextGuide, plan.contains(where: isDone) else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            openGuide = next
         }
     }
 
@@ -196,39 +261,6 @@ struct OnboardingView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func loggingCard(color: UInt32, symbol: String, title: String, detail: String, action: (() -> Void)?) -> some View {
-        HStack(spacing: Theme.Spacing.m - 4) {
-            Image(systemName: symbol)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .background(Circle().fill(Color(hex: color)))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(Theme.Fonts.rowTitle)
-                    .foregroundStyle(Theme.Colors.textPrimary)
-                Text(detail)
-                    .font(Theme.Fonts.rowDetail)
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: Theme.Spacing.s)
-            if let action {
-                Button(action: action) {
-                    Text("Set up")
-                        .font(Theme.Fonts.body.weight(.semibold))
-                        .foregroundStyle(Theme.Colors.onMint)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.Colors.mint)
-                    .accessibilityLabel("Set up \(title)")
-            }
-        }
-        .padding(Theme.Spacing.m)
-        .background(CardFill(cornerRadius: Theme.Radius.card))
-    }
-
     private func linkRow(_ title: String, value: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
@@ -260,7 +292,9 @@ struct OnboardingView: View {
     }
 
     private var primaryButton: some View {
-        Button(action: advance) {
+        Button {
+            if step == .logging, let next = nextGuide { openGuide = next } else { advance() }
+        } label: {
             Text(buttonTitle)
                 .font(.headline)
                 .foregroundStyle(Theme.Colors.onMint)
@@ -276,6 +310,12 @@ struct OnboardingView: View {
         switch step {
         case .welcome: "Get started"
         case .personalise: "Go to Home"
+        case .logging:
+            if let next = nextGuide {
+                plan.contains(where: isDone) ? "Next: \(next.title)" : "Start setup"
+            } else {
+                "Continue"
+            }
         default: "Continue"
         }
     }
@@ -320,6 +360,54 @@ struct OnboardingView: View {
                 Task { splitRemindersEnabled = await SplitNotifications.requestPermission() }
             }
         )
+    }
+}
+
+/// A "How do you pay?" tile: tap to pick or unpick.
+private struct PaymentWayTile: View {
+    let way: PaymentWay
+    let isOn: Bool
+    let onToggle: () -> Void
+
+    var body: some View {
+        Button(action: onToggle) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                HStack {
+                    Image(systemName: way.systemImage)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 36, height: 36)
+                        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color(hex: way.guide.colorHex)))
+                    Spacer()
+                    Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundStyle(isOn ? Theme.Colors.mint : Theme.Colors.textSecondary)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(way.title)
+                        .font(Theme.Fonts.rowTitle)
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                    Text(way.detail)
+                        .font(Theme.Fonts.rowDetail)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+            .padding(Theme.Spacing.m - 2)
+            .background(CardFill(cornerRadius: Theme.Radius.card))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .strokeBorder(isOn ? Theme.Colors.mint.opacity(0.8) : .clear, lineWidth: 1.5)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .animation(Theme.Motion.standard, value: isOn)
+        .accessibilityLabel("\(way.title). \(way.detail)")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 
