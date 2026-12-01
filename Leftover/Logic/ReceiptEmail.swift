@@ -5,6 +5,8 @@ import Foundation
 nonisolated struct ReceiptEmail: Equatable, Sendable {
     var subject: String = ""
     var body: String
+    /// Text read on the phone from attached PDFs or images, if any.
+    var attachmentText: String = ""
 
     /// Identifies the email by its content, so it's only read once even if
     /// the automation runs twice.
@@ -41,12 +43,54 @@ nonisolated enum ReceiptEmailFilter {
         "statement", "password", "verify", "sign in", "security",
     ]
 
+    /// Phrases only a real order or receipt email uses. When one of these has
+    /// no readable total (it's in an attachment Leftover couldn't get),
+    /// Leftover asks you for the amount instead of skipping it.
+    static let orderPhrases = [
+        "thanks for your order", "thank you for your order", "order confirmed",
+        "order confirmation", "order is confirmed", "we've received your order",
+        "we have received your order", "thanks for shopping", "thank you for shopping",
+        "thanks for your purchase", "thank you for your purchase", "your receipt",
+        "tax invoice", "payment received",
+    ]
+
     static func looksLikeReceipt(_ email: ReceiptEmail) -> Bool {
-        let subject = email.subject.lowercased()
-        if skipSubjectWords.contains(where: subject.contains) { return false }
-        let text = subject + "\n" + plainText(email.body).lowercased()
+        guard !isSkippedSubject(email) else { return false }
+        let text = searchText(email)
         guard receiptWords.contains(where: text.contains) else { return false }
-        return text.range(of: #"(\$|a\$|aud|usd)\s?\d"#, options: .regularExpression) != nil
+        return hasAmount(text)
+    }
+
+    /// A real order email, total or not.
+    static func isOrderMessage(_ email: ReceiptEmail) -> Bool {
+        !isSkippedSubject(email) && orderPhrases.contains(where: searchText(email).contains)
+    }
+
+    /// Worth opening the attachments: an order email whose text has no total.
+    static func needsAttachment(_ email: ReceiptEmail) -> Bool {
+        email.attachmentText.isEmpty && !hasAmount(searchText(email))
+            && (isOrderMessage(email) || receiptWords.contains(where: searchText(email).contains))
+    }
+
+    /// Everything a reader is given: the email's words, then the attachment's.
+    static func content(of email: ReceiptEmail) -> String {
+        let body = plainText(email.body)
+        let attachment = plainText(email.attachmentText)
+        let joined = attachment.isEmpty ? body : body + "\n\nAttachment:\n" + attachment
+        return String(joined.prefix(maxCharacters))
+    }
+
+    private static func isSkippedSubject(_ email: ReceiptEmail) -> Bool {
+        let subject = email.subject.lowercased()
+        return skipSubjectWords.contains(where: subject.contains)
+    }
+
+    private static func searchText(_ email: ReceiptEmail) -> String {
+        (email.subject + "\n" + content(of: email)).lowercased()
+    }
+
+    private static func hasAmount(_ text: String) -> Bool {
+        text.range(of: #"(\$|a\$|aud|usd)\s?\d"#, options: .regularExpression) != nil
     }
 
     /// Most of a receipt that matters is near the top, and this keeps each

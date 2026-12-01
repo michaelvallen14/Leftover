@@ -52,7 +52,7 @@ nonisolated enum ClaudeReceiptAPI {
         Subject: \(email.subject.isEmpty ? "(not given)" : email.subject)
 
         Email:
-        \(ReceiptEmailFilter.plainText(email.body))
+        \(ReceiptEmailFilter.content(of: email))
         """
         return try ClaudeAPI.requestBody(system: systemPrompt, user: user, schema: outputSchema)
     }

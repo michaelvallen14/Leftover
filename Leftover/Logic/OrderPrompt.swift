@@ -28,6 +28,9 @@ nonisolated enum OrderPrompt {
             : "Hold to reply with the amount, e.g. 32.74. Just browsing? Ignore this."
     }
 
+    static let emailTitle = "Order email without a total"
+    static let emailBody = "Leftover couldn't read the amount, it's probably in an attachment. Hold to reply with the amount and shop, e.g. 59.95 Threadline."
+
     struct Reply: Equatable, Sendable {
         let amountCents: Int
         let merchant: String

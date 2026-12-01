@@ -18,6 +18,9 @@ struct ReceiptEmailImporter {
         case notAReceipt
         case alreadySeen
         case duplicate
+        /// Clearly an order, but its total couldn't be read (it's in an
+        /// attachment, or nothing can read it): ask the user for the amount.
+        case orderWithoutAmount
         /// No Claude API key in Secrets.plist, or the request failed.
         case unreadable
     }
@@ -34,8 +37,14 @@ struct ReceiptEmailImporter {
     func importEmail(_ email: ReceiptEmail) async throws -> Outcome {
         let hash = email.contentHash
         if try alreadyProcessed(hash) { return .alreadySeen }
-        guard ReceiptEmailFilter.looksLikeReceipt(email) else { return .notAReceipt }
-        guard let extractor else { return .unreadable }
+        guard ReceiptEmailFilter.looksLikeReceipt(email), let extractor else {
+            guard ReceiptEmailFilter.isOrderMessage(email) else {
+                return ReceiptEmailFilter.looksLikeReceipt(email) ? .unreadable : .notAReceipt
+            }
+            context.insert(ProcessedScreenshot(contentHash: hash, processedAt: now()))
+            try context.save()
+            return .orderWithoutAmount
+        }
 
         let receipt: ParsedReceipt?
         do {

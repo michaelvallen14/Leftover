@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
+import UIKit
 @testable import Leftover
 
 private let melbourne = TimeZone(identifier: "Australia/Melbourne")!
@@ -255,5 +256,66 @@ struct TextReaderTests {
         let read = try #require(try await AppleTransferReader().extractTransfer(fromText: text, bank: .commBank, capturedAt: .now))
         #expect(read.amountCents == 4_500)
         #expect(read.payee.lowercased().contains("river"))
+    }
+}
+
+@MainActor
+struct ReceiptAttachmentTests {
+    private let container: ModelContainer
+    init() throws { container = try SharedModelContainer.inMemory() }
+    private var context: ModelContext { container.mainContext }
+
+    /// "Thanks for your order", total only in the PDF.
+    private let pdfOnly = ReceiptEmail(subject: "Thanks for your order with Threadline",
+                                       body: "Hi! Thanks for your order. Your tax invoice is attached.")
+
+    private func pdf(_ lines: [String]) -> Data {
+        UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 595, height: 842)).pdfData { context in
+            context.beginPage()
+            let text = lines.joined(separator: "\n") as NSString
+            text.draw(at: CGPoint(x: 48, y: 64), withAttributes: [.font: UIFont.systemFont(ofSize: 16)])
+        }
+    }
+
+    @Test("An order email with no total in its text wants its attachment opened")
+    func needsAttachment() {
+        #expect(ReceiptEmailFilter.needsAttachment(pdfOnly))
+        #expect(!ReceiptEmailFilter.looksLikeReceipt(pdfOnly))
+        #expect(!ReceiptEmailFilter.needsAttachment(Emails.order)) // total already in the text
+        #expect(!ReceiptEmailFilter.needsAttachment(Emails.chat))
+    }
+
+    @Test("A PDF's text is read on the phone, and then the email counts as a receipt")
+    func readsPDF() async throws {
+        let text = await AttachmentTextReader().text(of: [pdf(["Threadline Pty Ltd", "Tax invoice #48213", "Total paid $59.95"])])
+        #expect(text.contains("$59.95"))
+        var email = pdfOnly
+        email.attachmentText = text
+        #expect(ReceiptEmailFilter.looksLikeReceipt(email))
+        #expect(ReceiptEmailFilter.content(of: email).contains("Attachment:"))
+    }
+
+    @Test("A file that isn't a PDF or picture is skipped, not a crash")
+    func junkAttachment() async {
+        #expect(await AttachmentTextReader().text(of: [Data("not a file".utf8)]).isEmpty)
+    }
+
+    @Test("An order email whose total can't be read asks you, once")
+    func asksForAmount() async throws {
+        let importer = ReceiptEmailImporter(context: context, extractor: FakeReceiptReader(nil), now: { .now })
+        #expect(try await importer.importEmail(pdfOnly) == .orderWithoutAmount)
+        #expect(try await importer.importEmail(pdfOnly) == .alreadySeen)
+    }
+
+    @Test("With nobody to read it (Claude off, no Apple Intelligence), an order email asks you instead")
+    func noReaderAsks() async throws {
+        let importer = ReceiptEmailImporter(context: context, extractor: nil, now: { .now })
+        #expect(try await importer.importEmail(Emails.order) == .orderWithoutAmount)
+        #expect(try await importer.importEmail(ReceiptEmail(body: "Total $5")) == .unreadable)
+    }
+
+    @Test("Replying with just an amount to an order email names it Online order")
+    func replyName() {
+        #expect(OrderPrompt.parseReply("59.95", app: "Online order")?.merchant == "Online order")
     }
 }

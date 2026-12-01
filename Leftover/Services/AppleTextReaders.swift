@@ -34,7 +34,7 @@ struct AppleReceiptReader: ReceiptExtracting {
 
     func extractReceipt(from email: ReceiptEmail, receivedAt: Date) async throws -> ParsedReceipt? {
         let session = LanguageModelSession(instructions: ClaudeReceiptAPI.systemPrompt)
-        let text = String(ReceiptEmailFilter.plainText(email.body).prefix(Self.maxCharacters))
+        let text = String(ReceiptEmailFilter.content(of: email).prefix(Self.maxCharacters))
         let prompt = """
         Received: \(receivedAt.formatted(.iso8601.year().month().day())).
         Subject: \(email.subject.isEmpty ? "(not given)" : email.subject)

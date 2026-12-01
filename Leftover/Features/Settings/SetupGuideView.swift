@@ -138,7 +138,7 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
                 Step(id: 6, systemImage: "envelope.open", title: "Add Log Receipt Email",
                      detail: "Search Leftover, tap Log Receipt Email"),
                 Step(id: 7, systemImage: "text.cursor", title: "Fill in Email",
-                     detail: "Tap Email → Shortcut Input. Optional: tap the arrow, set Subject → Shortcut Input › Subject"),
+                     detail: "Tap Email → Shortcut Input. Then tap the arrow: Subject → Shortcut Input › Subject, Attachments → Shortcut Input › Attachments"),
                 Step(id: 8, systemImage: "hand.thumbsup", title: "Tap Done",
                      detail: "iPhones with Apple Intelligence read receipts themselves. Others: turn on Settings › Read with Claude"),
                 Step(id: 9, systemImage: "checkmark.shield", title: "That's it",

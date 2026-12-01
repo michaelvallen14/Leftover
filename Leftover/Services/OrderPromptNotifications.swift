@@ -42,6 +42,22 @@ enum OrderPromptNotifications {
         try await center.add(UNNotificationRequest(identifier: "order-\(key)", content: content, trigger: nil))
     }
 
+    /// An order email whose total Leftover couldn't read (usually it's in a
+    /// PDF). Same reply box as the food-app prompt; no 15-minute limit, since
+    /// each email is only handled once.
+    static func askAboutOrderEmail() async {
+        let center = UNUserNotificationCenter.current()
+        let status = await center.notificationSettings().authorizationStatus
+        guard status == .authorized || status == .provisional else { return }
+
+        let content = UNMutableNotificationContent()
+        content.title = OrderPrompt.emailTitle
+        content.body = OrderPrompt.emailBody
+        content.categoryIdentifier = categoryID
+        content.userInfo = [appKey: "Online order"] // the name if the reply is just an amount
+        try? await center.add(UNNotificationRequest(identifier: "order-email-\(UUID().uuidString)", content: content, trigger: nil))
+    }
+
     /// Logs a reply typed into the notification. If it can't be read, says so.
     @MainActor
     static func handleReply(_ text: String, app: String?, orderedAt: Date) async {
