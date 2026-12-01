@@ -18,6 +18,7 @@ struct SettingsView: View {
     @AppStorage(SetupGuide.transfers.doneKey, store: AppSettings.store) private var transfersDone = false
     @AppStorage(SetupGuide.receipts.doneKey, store: AppSettings.store) private var receiptsDone = false
     @AppStorage(SetupGuide.orders.doneKey, store: AppSettings.store) private var ordersDone = false
+    @AppStorage(AppSettings.Key.claudeReadingAllowed, store: AppSettings.store) private var claudeReadingAllowed = false
 
     @AppStorage(WallpaperSettings.Key.wallpaper, store: AppGroup.defaults)
     private var wallpaper: Wallpaper = .default
@@ -98,8 +99,18 @@ struct SettingsView: View {
                         SettingsRow(icon: "calendar.badge.clock", color: 0x4553B5, title: "Catch up on this week",
                                     detail: "Add earlier payments from bank screenshots")
                     }
+                    SettingsRow(icon: "text.viewfinder", color: 0xB4683A, title: "Read with Claude",
+                                detail: "Needed for receipt emails and screenshots your phone can't read") {
+                        Toggle("Read with Claude", isOn: $claudeReadingAllowed)
+                            .labelsHidden()
+                            .tint(Theme.Colors.mint)
+                    }
                 } header: {
                     sectionHeader("Automatic logging", blurb: "Set these up once and spending logs itself.")
+                } footer: {
+                    Text("When on, the text of receipt emails and of transfer screenshots your phone can't read is sent to Anthropic's Claude to pick out the shop, amount and date. Other emails, your photos and the rest of your data never leave your phone.")
+                        .font(Theme.Fonts.rowDetail)
+                        .foregroundStyle(Theme.Colors.textSecondary)
                 }
                 .listRowBackground(GroupedRowFill())
 

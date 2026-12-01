@@ -140,6 +140,8 @@ nonisolated enum SetupGuide: String, CaseIterable, Identifiable, Sendable {
                 Step(id: 7, systemImage: "text.cursor", title: "Fill in Email",
                      detail: "Tap Email → Shortcut Input. Optional: tap the arrow, set Subject → Shortcut Input › Subject"),
                 Step(id: 8, systemImage: "hand.thumbsup", title: "Tap Done",
+                     detail: "Back in Leftover, turn on Settings › Read with Claude"),
+                Step(id: 9, systemImage: "checkmark.shield", title: "That's it",
                      detail: "Receipts land in To review. Other emails are skipped on your phone and never sent anywhere"),
             ]
         case .orders:

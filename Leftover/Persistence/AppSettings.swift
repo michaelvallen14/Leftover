@@ -12,6 +12,7 @@ nonisolated enum AppSettings {
         static let hasCompletedOnboarding = "hasCompletedOnboarding"
         static let weeklyRecapEnabled = "weeklyRecapEnabled"
         static let recapPermissionAsked = "recapPermissionAsked"
+        static let claudeReadingAllowed = "claudeReadingAllowed"
     }
 
     static let defaultWeeklyBudgetCents = 85_000
@@ -24,6 +25,12 @@ nonisolated enum AppSettings {
 
     static var splitRemindersEnabled: Bool {
         store.bool(forKey: Key.splitRemindersEnabled) // off by default
+    }
+
+    /// Explicit consent to send receipt emails and hard-to-read screenshots
+    /// (their text only) to Anthropic's Claude API. Off until turned on.
+    static var claudeReadingAllowed: Bool {
+        store.bool(forKey: Key.claudeReadingAllowed)
     }
 
     static var splitThresholdCents: Int {
